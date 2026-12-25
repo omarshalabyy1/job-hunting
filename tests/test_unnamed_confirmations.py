@@ -2,7 +2,7 @@
 its text says "the Data Scientist position". The pattern's own kind and company stand; Claude fills only what is missing."""
 from types import SimpleNamespace
 
-from job_radar import applications
+from job_hunting import applications
 
 
 def test_only_a_confirmation_missing_its_title_or_company_is_read_in_full():

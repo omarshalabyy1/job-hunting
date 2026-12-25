@@ -2,8 +2,8 @@
 no AI roles, and a job stays 7 days. Run: .venv\\Scripts\\python -m pytest tests/test_data_focus.py"""
 import pytest
 
-from job_radar import config, publish
-from job_radar.config import ROLE_LABEL, role_of
+from job_hunting import config, publish
+from job_hunting.config import ROLE_LABEL, role_of
 
 
 def label(title):
@@ -63,14 +63,14 @@ def test_a_job_lives_thirty_days_and_neon_keeps_seven():
 
 def test_the_company_portals_feed_is_read_for_a_jobs_whole_life_not_the_last_day():
     from datetime import date, timedelta
-    from job_radar.sources.companies import portal_since
+    from job_hunting.sources.companies import portal_since
     assert portal_since() == str(date.today() - timedelta(days=config.KEEP_DAYS))
 
 
 def test_hours_old_can_be_raised_by_the_environment_for_a_catch_up():
     """Checked in a fresh process: reloading config here would split FEATURES and SETTINGS from the modules that imported them."""
     import os, subprocess, sys
-    read = "from job_radar import config; print(config.HOURS_OLD)"
+    read = "from job_hunting import config; print(config.HOURS_OLD)"
     run = lambda env: subprocess.run([sys.executable, "-c", read], capture_output=True, text=True, env=env, check=True).stdout.strip()
     base = {k: v for k, v in os.environ.items() if k != "HOURS_OLD"}
     assert run({**base, "HOURS_OLD": "168"}) == "168"
@@ -89,7 +89,7 @@ class RoleCursor:
 
 
 def test_stored_jobs_take_the_rank_and_role_settings_gives_now():
-    from job_radar.steps import RETIRED_ROLES, relabel_roles
+    from job_hunting.steps import RETIRED_ROLES, relabel_roles
     jobs = {"fits": {"in_scope": True, "rank": 2, "role": "Data Engineer"},       # a recent posting fits a role of yours
             "alert": {"in_scope": True, "rank": config.ALERT_RANK, "role": None},   # no role name: nothing to move to
             "website": {"in_scope": False, "rank": 0, "role": None}}

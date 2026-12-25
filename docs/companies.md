@@ -1,6 +1,6 @@
 # Your companies
 
-The 249 companies whose own career sites job-radar reads: only companies that hire in
+The 249 companies whose own career sites job-hunting reads: only companies that hire in
 Egypt, or remote-first ones that hire worldwide, each through its jobs page filtered to Egypt where the site has a filter.
 Only their jobs in Egypt are kept; a company marked (+ remote) also keeps its remote jobs open to someone in Egypt
 (worldwide, anywhere, EMEA, MENA). Jobs at these companies are starred in your email, from any source. A site

@@ -8,8 +8,8 @@ from types import SimpleNamespace
 
 import anthropic
 
-from job_radar import outreach
-from job_radar.applications import FollowUp
+from job_hunting import outreach
+from job_hunting.applications import FollowUp
 
 CV = "Alex Example. Built a pipeline of 3 sources with Airflow."
 JOBS = [  # job_id, title, company, description, score

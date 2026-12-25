@@ -2,7 +2,7 @@
 LinkedIn's own page names the company 'Systems Limited - Egypt' (job_key '... | systemsegypt'), the job alert email names it
 'Systems Limited' ('... | systems'). The first was applied to; the second stayed in the tracker's "Apply next"."""
 
-from job_radar import steps
+from job_hunting import steps
 from tests.test_steps import RolledBack, conn  # noqa: F401  (the rolled-back warehouse connection)
 
 PAGE = "https://eg.linkedin.com/jobs/view/data-engineer-at-zzlinkco-egypt-999000111"

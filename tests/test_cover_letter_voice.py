@@ -1,7 +1,7 @@
 """The cover letter is asked for in Omar's own voice (2026-11-09, the ABB letter he approved): "Dear <Company> Hiring Team,",
 formal corporate English that stays diplomatic and appreciative, about 200 words, Bosch Car Service then the real work at
 Null Labs, thanks and kind regards."""
-from job_radar import tailor
+from job_hunting import tailor
 
 
 def letter_rules() -> str:

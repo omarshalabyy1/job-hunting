@@ -1,4 +1,4 @@
-# The job-radar bot team
+# The job-hunting bot team
 
 Eight bots, each one job. Source of the pattern: the `grokbots` playbook (Omar's, from twelve articles; third-party, numbers unverified). They are specs first: the apply and outreach code they would operate is still being built (see `docs/superpowers/plans/2026-11-08-auto-apply.md`), and where they run (Grok computer or the laptop) waits on the feasibility spike in `docs/superpowers/plans/2026-11-08-bot-team.md`.
 

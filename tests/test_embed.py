@@ -7,7 +7,7 @@ import urllib.error
 
 import pytest
 
-from job_radar.embed import cosine
+from job_hunting.embed import cosine
 
 
 def test_cosine():
@@ -25,14 +25,14 @@ CV = ("Omar Shalaby PROFESSIONAL SUMMARY Builds pipelines. PROFESSIONAL EXPERIEN
 
 
 def test_cv_lines_are_the_experience_and_project_sentences_without_headers():
-    from job_radar.embed import cv_lines
+    from job_hunting.embed import cv_lines
     assert cv_lines(CV) == ["Own the data platform for a retail supplier end to end.",
                             "Matched every short payment to its invoice to the cent, so each deduction traces back to its source.",
                             "Generated a weekly supplier summary over 98,666 orders with a local LLM."]
 
 
 def test_a_job_scores_55_45_on_the_whole_cv_and_its_closest_line_and_names_that_line():
-    from job_radar.embed import match
+    from job_hunting.embed import match
     lines = ["Built pipelines.", "Built dashboards."]
     [(similarity, line)] = match([[1, 0]], cv_vectors=[[1, 1]], line_vectors=[[0, 1], [1, 0]], lines=lines)
     assert line == "Built dashboards." and similarity == pytest.approx(0.55 * 0.7071 + 0.45 * 1, abs=1e-4)
@@ -46,7 +46,7 @@ from pathlib import Path  # noqa: E402
 import psycopg  # noqa: E402
 from dotenv import load_dotenv  # noqa: E402
 
-from job_radar import db, embed  # noqa: E402
+from job_hunting import db, embed  # noqa: E402
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 

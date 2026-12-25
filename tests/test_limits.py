@@ -10,7 +10,7 @@ import time
 
 import pytest
 
-from job_radar import config, sources
+from job_hunting import config, sources
 
 
 class Answer:

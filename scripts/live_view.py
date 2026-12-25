@@ -1,4 +1,4 @@
-"""Serve the animated job-radar page with the live state of the current collect.
+"""Serve the animated job-hunting page with the live state of the current collect.
 
     python scripts/live_view.py          then open http://127.0.0.1:8770/
 
@@ -17,18 +17,18 @@ PORT, EVERY = 8770, 3
 PGOPTIONS = "PGOPTIONS=-c statement_timeout=5000"
 
 AIRFLOW = """
-WITH r AS (SELECT * FROM dag_run WHERE dag_id = 'job_radar'
+WITH r AS (SELECT * FROM dag_run WHERE dag_id = 'job_hunting'
            ORDER BY (state = 'running') DESC, coalesce(start_date, queued_at) DESC LIMIT 1)
 SELECT json_build_object(
   'now', now(),
   'run', (SELECT row_to_json(x) FROM (SELECT run_id, state, run_type, queued_at, start_date, end_date FROM r) x),
   'tasks', (SELECT coalesce(json_agg(json_build_object('id', task_id, 'state', state, 'start', start_date,
                                                        'end', end_date, 'try', try_number)), '[]'::json)
-            FROM task_instance WHERE dag_id = 'job_radar' AND run_id = (SELECT run_id FROM r)),
+            FROM task_instance WHERE dag_id = 'job_hunting' AND run_id = (SELECT run_id FROM r)),
   'dags', (SELECT coalesce(json_object_agg(dag_id, json_build_object('run_id', run_id, 'state', state,
                                                                       'start', start_date, 'end', end_date)), '{}'::json)
            FROM (SELECT DISTINCT ON (dag_id) dag_id, run_id, state, start_date, end_date FROM dag_run
-                 WHERE dag_id IN ('job_radar_email_egypt', 'job_radar_email_abroad', 'job_radar_applications')
+                 WHERE dag_id IN ('job_hunting_email_egypt', 'job_hunting_email_abroad', 'job_hunting_applications')
                  ORDER BY dag_id, coalesce(start_date, queued_at) DESC) d));
 """
 WAREHOUSE = """
@@ -52,8 +52,8 @@ def poll():
     global state
     while True:
         try:
-            s = psql("job-radar-airflow-db-1", "airflow", "airflow", AIRFLOW)
-            s["steps"] = psql("job-radar-warehouse-1", "jobradar", "jobradar", WAREHOUSE)
+            s = psql("job-hunting-airflow-db-1", "airflow", "airflow", AIRFLOW)
+            s["steps"] = psql("job-hunting-warehouse-1", "jobhunting", "jobhunting", WAREHOUSE)
             state = s
         except Exception as e:  # docker stopped, db restarting: say so, keep polling
             state = {"error": str(e)[:200]}

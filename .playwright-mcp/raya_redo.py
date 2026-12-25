@@ -1,9 +1,9 @@
 import sys
 from pathlib import Path
-sys.path.insert(0, "/opt/job-radar")
-from job_radar.tailor import Draft, Entry, Education, Link, SkillGroup, write_draft
+sys.path.insert(0, "/opt/job-hunting")
+from job_hunting.tailor import Draft, Entry, Education, Link, SkillGroup, write_draft
 
-D = Path("/opt/job-radar/output/applications/2026-10-14/raya-riser-ai-engineer")
+D = Path("/opt/job-hunting/output/applications/2026-10-14/raya-riser-ai-engineer")
 for old in D.glob("*.pdf"):
     old.unlink()
 
@@ -52,7 +52,7 @@ d = Draft(
         Entry(title="Operations Engineer", org="Bosch Car Service | Cairo, Egypt (On-site)", when="Oct 2024 – Mar 2025 (6 mos)", technologies="", repo_url="", bullets=[
             "Gave management clear visibility of spending by tracking inventory, purchasing, supplier performance and cost KPIs in Excel."])],
     projects=[
-        Entry(title="job-radar: Job-market data pipeline", org="Personal project", when="2026", repo_url="https://github.com/omarshalabyy1/job-radar",
+        Entry(title="job-hunting: Job-market data pipeline", org="Personal project", when="2026", repo_url="https://github.com/omarshalabyy1/job-hunting",
               technologies="Python, Apache Airflow, PostgreSQL, Docker Compose, Streamlit", bullets=[
             "Built a daily Airflow pipeline that ingests postings from 10 source groups (APIs, feeds, career pages and email) into raw and core PostgreSQL layers.",
             "Routed every request through one rate-limited client (one request a second per site, holds on 429 and 403), keeping daily runs within each site's limits."]),

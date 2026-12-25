@@ -11,7 +11,7 @@ A chat that finishes its queue goes idle; that is not a crash. The monitor is th
 
 ## Loop (ScheduleWakeup, 60 s: the tool minimum; never faster)
 
-1. `list_sessions` (`linked: true`). 2. For each idle chat read its last report (`list_events`, limit 8). 3. Read-only DB: `.venv/Scripts/python.exe -m job_radar.radar apply` and `core.application` rows updated today (use `connect_timeout=8` and a statement timeout; the warehouse has hung before). 4. Idle chat plus an open, unblocked job in its lane: `SendMessage` it the next job and the CV rule. 5. Append one dated line to `output/applications/apply-monitor-status.md` (one line when nothing changed). 6. Chat waiting on Omar (login, CAPTCHA, unknown question, submit outside the allow-list, account creation): collect it, message the parent chat once per round, batched, one line each. Never answer or relay a yes as Omar's.
+1. `list_sessions` (`linked: true`). 2. For each idle chat read its last report (`list_events`, limit 8). 3. Read-only DB: `.venv/Scripts/python.exe -m job_hunting.radar apply` and `core.application` rows updated today (use `connect_timeout=8` and a statement timeout; the warehouse has hung before). 4. Idle chat plus an open, unblocked job in its lane: `SendMessage` it the next job and the CV rule. 5. Append one dated line to `output/applications/apply-monitor-status.md` (one line when nothing changed). 6. Chat waiting on Omar (login, CAPTCHA, unknown question, submit outside the allow-list, account creation): collect it, message the parent chat once per round, batched, one line each. Never answer or relay a yes as Omar's.
 
 ## Nudge text
 

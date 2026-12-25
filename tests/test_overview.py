@@ -1,8 +1,8 @@
-"""The Overview: one row per job you applied to, its stage, and the counts (job_radar/overview.py)."""
+"""The Overview: one row per job you applied to, its stage, and the counts (job_hunting/overview.py)."""
 
 from datetime import date, datetime, timedelta, timezone
 
-from job_radar.overview import STAGES, applications, board, counts, email_kind, in_range
+from job_hunting.overview import STAGES, applications, board, counts, email_kind, in_range
 
 NOW = datetime(2026, 11, 13, 12, tzinfo=timezone.utc)
 
@@ -113,8 +113,8 @@ def test_the_overview_queries_and_page_run_on_the_warehouse_schema():
     import pytest
     from streamlit.testing.v1 import AppTest
 
-    from job_radar import db
-    from job_radar.overview import MAIL, STATUSES
+    from job_hunting import db
+    from job_hunting.overview import MAIL, STATUSES
     try:
         conn = db.connect()
     except (KeyError, psycopg.OperationalError) as e:
@@ -263,7 +263,7 @@ def test_your_note_is_the_latest_news_when_it_is_newer_than_the_email():
 
 
 def test_a_due_date_only_when_the_email_states_one():
-    from job_radar.overview import due_date
+    from job_hunting.overview import due_date
     assert due_date("Your invite to Valeo English Exam - Speaking expires in 1 days", day(7)) == (day(7) + timedelta(days=1)).date()
     assert due_date("Complete Hallo language assessment from TP (5 days left)", day(3)) == (day(3) + timedelta(days=5)).date()
     assert due_date("Please complete it within 48 hours.", day(1)) == (day(1) + timedelta(hours=48)).date()
@@ -277,12 +277,12 @@ def test_an_assessment_carries_the_due_date_of_its_newest_email():
 
 
 def test_a_calendar_invitation_is_due_on_its_day():
-    from job_radar.overview import due_date
+    from job_hunting.overview import due_date
     assert due_date("Invitation: Omar Sabry - BI Developer @ Thu Oct 29, 2026 2pm - 2:30pm (GMT+2)", day(17)) == date(2026, 10, 29)
 
 
 def test_needs_you_leaves_out_what_is_past():
-    from job_radar.overview import needs_you
+    from job_hunting.overview import needs_you
     apps = applications([mail("Valeo", "interview", day(7), subject="English Exam expires in 1 days"),
                          mail("IBM", "interview", day(1), subject="Next Steps", body="complete the assessment"),
                          mail("HH", "interview", day(2), subject="Invitation: Call @ Mon Nov 16, 2026 2pm")], [])
@@ -290,7 +290,7 @@ def test_needs_you_leaves_out_what_is_past():
 
 
 def test_every_application_links_to_its_newest_email_in_its_mailbox():
-    from job_radar.overview import gmail_link
+    from job_hunting.overview import gmail_link
     assert gmail_link("me@gmail.com", "<abc.1@mail.x>") == "https://mail.google.com/mail/u/?authuser=me%40gmail.com#search/rfc822msgid%3Aabc.1%40mail.x"
     [app] = applications([mail("Hire Hangar", "interview", day(1), message_id="<v@hh>", mailbox="b@gmail.com")], [])
     assert app["email_link"] == gmail_link("b@gmail.com", "<v@hh>")
@@ -399,7 +399,7 @@ def test_your_deadline_for_the_job_is_its_due_day_when_the_email_states_none():
 def test_ibms_assessment_invitation_expires_seven_days_after_it_came():
     """IBM's invitation (2026-10-11): "ideally within 3 days of receiving this email. After 7 days, the assessment
     invitation link will expire." The link's expiry is the deadline, not the ideal."""
-    from job_radar.overview import due_date
+    from job_hunting.overview import due_date
     text = ("Please complete the test in a single session, as soon as possible – ideally within 3 days of receiving this email. "
             "After 7 days, the assessment invitation link will expire.")
     assert due_date(text, day(2)) == (day(2) + timedelta(days=7)).date()
@@ -408,7 +408,7 @@ def test_ibms_assessment_invitation_expires_seven_days_after_it_came():
 
 def test_an_assessment_you_marked_done_no_longer_needs_you():
     """IBM's "Next Steps" asked for the accommodation form; Omar sent it (2026-11-14) and the row stayed under Needs you."""
-    from job_radar.overview import needs_you
+    from job_hunting.overview import needs_you
     now = NOW
 
     def apps(done):

@@ -1,7 +1,7 @@
 """An account that refuses a run (HTTP 402: its 5 concurrent runs are taken, or its usage limit) hands the run to the next."""
 import requests
 
-from job_radar.sources import apify, social
+from job_hunting.sources import apify, social
 from test_social import NOW, fake_run, items, settings
 
 

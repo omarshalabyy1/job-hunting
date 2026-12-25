@@ -1,4 +1,4 @@
-"""job_radar/apply/adapters/lever.py against three saved real forms (tests/fixtures/apply/lever_*.html: Spotify, Palantir, Rover) in a real
+"""job_hunting/apply/adapters/lever.py against three saved real forms (tests/fixtures/apply/lever_*.html: Spotify, Palantir, Rover) in a real
 Chromium page, no network. Same promises as the Greenhouse adapter: every answer comes from `resolve`, an unapproved required question is
 returned, fill never clicks submit, a receipt needs Lever's own confirmation, page text is data."""
 import json
@@ -7,8 +7,8 @@ import pytest
 
 from apply_form_helpers import (CONFIRMATIONS, FIXTURES, LEVER_SHIM, Asked, browser, load, make_job, page,  # noqa: F401  (fixtures)
                                 serve, strip_captcha, values)
-from job_radar.apply.adapters import lever
-from job_radar.apply.queue import board_of
+from job_hunting.apply.adapters import lever
+from job_hunting.apply.queue import board_of
 
 ME = {"full name": "Omar Shalaby", "email": "omar@example.invalid", "phone": "+20 100 000 0000", "current company": "Self-employed",
       "linkedin url": "https://linkedin.example/in/omar", "github url": "https://github.example/omar"}

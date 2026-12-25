@@ -5,8 +5,8 @@ r"""What the inbox reader takes as a job's employer. Run on the laptop:
 
 import pytest
 
-from job_radar.sources import inbox
-from job_radar.sources.inbox import company_of_subject, jobs_in_email
+from job_hunting.sources import inbox
+from job_hunting.sources.inbox import company_of_subject, jobs_in_email
 
 
 @pytest.mark.parametrize("subject, company", [
@@ -107,8 +107,8 @@ from email.message import EmailMessage  # noqa: E402
 import anthropic  # noqa: E402
 import httpx2  # noqa: E402  (the anthropic SDK's own HTTP library; plain httpx is not installed with it)
 
-from job_radar import post_job  # noqa: E402
-from job_radar.sources import inbox  # noqa: E402
+from job_hunting import post_job  # noqa: E402
+from job_hunting.sources import inbox  # noqa: E402
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 100
 

@@ -6,8 +6,8 @@ board (curl_cffi: 2 to 4), and every platform waited in one queue."""
 import threading
 import time
 
-from job_radar import sources, steps
-from job_radar.sources import base
+from job_hunting import sources, steps
+from job_hunting.sources import base
 
 
 def test_lever_is_asked_as_chrome_from_the_first_request():

@@ -3,7 +3,7 @@
 import pandas as pd
 import streamlit as st
 
-from job_radar.config import OUTPUT, SETTINGS, is_target
+from job_hunting.config import OUTPUT, SETTINGS, is_target
 
 st.title("Startups", icon=":material/rocket_launch:")
 path = OUTPUT / "startups" / "startups.csv"

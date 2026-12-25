@@ -6,7 +6,7 @@ import urllib.error
 import psycopg
 import pytest
 
-from job_radar import publish
+from job_hunting import publish
 
 
 def run(monkeypatch, errors):
@@ -269,7 +269,7 @@ def test_the_github_run_leaves_source_counts_and_skill_days_to_the_laptop(monkey
 
 
 def test_a_job_whose_key_neon_refuses_is_skipped_not_the_whole_publish():
-    from job_radar.publish import MAX_KEY, split_by_key
+    from job_hunting.publish import MAX_KEY, split_by_key
     good, empty, long_ = (1, "a", "data engineer | acme"), (2, "b", ""), (3, "c", "x" * (MAX_KEY + 1))
     assert split_by_key([good, empty, long_]) == ([good], [empty, long_])
     assert split_by_key([(4, "d", "x" * MAX_KEY)])[0] == [(4, "d", "x" * MAX_KEY)]  # 600 is allowed

@@ -1,7 +1,7 @@
 """Neon's jobs.job refuses a salary_period outside yearly, annual, monthly, weekly, daily, hourly; boards say "year", "day", "hour". One such
 job (Distru, Lever) failed the whole publish with a CheckViolation (2026-11-10)."""
 
-from job_radar import publish
+from job_hunting import publish
 from tests.test_steps import conn  # noqa: F401  (the rolled-back warehouse connection)
 
 

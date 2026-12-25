@@ -10,8 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from job_radar import config
-from job_radar.sources import base, companies
+from job_hunting import config
+from job_hunting.sources import base, companies
 
 from test_sources import Saved
 from test_limits import web  # noqa: F401  (the `web` fixture)

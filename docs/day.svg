@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 250" width="1000" height="250" role="img" aria-label="A day with job-radar, Cairo time: at 12pm Airflow collects, ranks and has Claude grade and draft Egypt's best jobs, then sends both emails, at about 12:30pm. Every hour it reads your mailbox, read-only, for news on your applications. /career in Claude Code, at any time, is where you review, tailor and apply; nothing is sent without your yes.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 250" width="1000" height="250" role="img" aria-label="A day with job-hunting, Cairo time: at 12pm Airflow collects, ranks and has Claude grade and draft Egypt's best jobs, then sends both emails, at about 12:30pm. Every hour it reads your mailbox, read-only, for news on your applications. /career in Claude Code, at any time, is where you review, tailor and apply; nothing is sent without your yes.">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0B1220"/>
@@ -20,7 +20,7 @@
   </style>
 
   <rect width="1000" height="250" rx="22" fill="url(#bg)"/>
-  <text x="50" y="52" class="title">A day with job-radar</text>
+  <text x="50" y="52" class="title">A day with job-hunting</text>
   <text x="50" y="76" class="sub">Cairo time. One run grades and drafts Egypt&#8217;s jobs, then both emails; /career whenever you want.</text>
 
   <!-- the day: 12am to 12am, x = 70 + 35.83 per hour -->

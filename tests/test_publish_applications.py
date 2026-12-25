@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from job_radar.publish_applications import stages
+from job_hunting.publish_applications import stages
 
 
 def mail(day, kind, job_id=1):
@@ -26,7 +26,7 @@ def test_a_neon_outage_is_a_warning_and_the_emails_wait_for_the_next_run(monkeyp
     """Neon down (over its quota, or no network): a WARNING line and a green task, not a red one every hour."""
     import psycopg
 
-    from job_radar import publish_applications as pa
+    from job_hunting import publish_applications as pa
 
     class Empty:
         def execute(self, *a, **k):

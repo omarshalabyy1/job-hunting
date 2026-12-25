@@ -1,5 +1,5 @@
 """Overview: how many jobs you can apply to, how many you applied to, and where each application stands, from your
-statuses and your mailbox together (job_radar/overview.py)."""
+statuses and your mailbox together (job_hunting/overview.py)."""
 
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
@@ -9,7 +9,7 @@ import streamlit as st
 
 from tracker.applications_tab import render as follow_ups
 from tracker.common import load_jobs, query
-from job_radar.overview import INBOX, MAIL, STAGES, STATUSES, applications, counts, gmail_link, in_range, needs_you
+from job_hunting.overview import INBOX, MAIL, STAGES, STATUSES, applications, counts, gmail_link, in_range, needs_you
 
 LABELS = {"waiting": "Waiting", "assessment": "Assessment", "interview": "Interview",
           "rejected": "Rejected", "offer": "Offer"}

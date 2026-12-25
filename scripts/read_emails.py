@@ -54,9 +54,9 @@ def record(row: tuple, cap: int) -> dict:
 def main() -> None:
     from dotenv import load_dotenv
     load_dotenv(ROOT / ".env")
-    from job_radar.config import OUTPUT
-    from job_radar.db import connect
-    from job_radar.mail_inbox import BODY_CHARS
+    from job_hunting.config import OUTPUT
+    from job_hunting.db import connect
+    from job_hunting.mail_inbox import BODY_CHARS
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--days", type=int)

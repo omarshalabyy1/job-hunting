@@ -25,17 +25,17 @@ jobs:
       warehouse:
         image: postgres:17
         env:
-          POSTGRES_USER: jobradar
-          POSTGRES_PASSWORD: jobradar  # a throwaway database that ends with the run: not a secret
-          POSTGRES_DB: jobradar
+          POSTGRES_USER: jobhunting
+          POSTGRES_PASSWORD: jobhunting  # a throwaway database that ends with the run: not a secret
+          POSTGRES_DB: jobhunting
         ports:
           - 5433:5432
         options: >-
-          --health-cmd "pg_isready -U jobradar -d jobradar" --health-interval 5s --health-timeout 5s --health-retries 20
+          --health-cmd "pg_isready -U jobhunting -d jobhunting" --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       WAREHOUSE_HOST: 127.0.0.1
       WAREHOUSE_PORT: "5433"
-      WAREHOUSE_PASSWORD: jobradar
+      WAREHOUSE_PASSWORD: jobhunting
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v5

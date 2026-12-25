@@ -2,8 +2,8 @@ r"""not_for_egypt on the location texts the audit of 2026-11-22 found it got wro
 Run: .venv\Scripts\python -m pytest tests/test_eligibility_regions.py"""
 import pytest
 
-from job_radar.config import place_of
-from job_radar.eligibility import not_for_egypt
+from job_hunting.config import place_of
+from job_hunting.eligibility import not_for_egypt
 
 
 def barred(location, source="greenhouse", payload=None):

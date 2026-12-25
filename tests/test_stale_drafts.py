@@ -1,6 +1,6 @@
 """A job Claude saved by itself (tailor's 'draft ready', the skill's 'tailored') is no action of yours: it ages out after
 KEEP_DAYS like any job, while a save or any other status you set keeps the job."""
-from job_radar import config, steps
+from job_hunting import config, steps
 from test_steps import RolledBack, add_job, conn  # noqa: F401  (conn is the warehouse fixture)
 
 

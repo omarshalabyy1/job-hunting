@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from job_radar.sources import boards
+from job_hunting.sources import boards
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -88,7 +88,7 @@ def test_jooble_also_searches_remote_jobs_of_the_last_day(monkeypatch):
 
 
 def test_jooble_remote_jobs_are_kept_unless_their_place_ties_them_elsewhere(monkeypatch):
-    from job_radar.eligibility import not_for_egypt
+    from job_hunting.eligibility import not_for_egypt
     jooble_site(monkeypatch)
     rows = {r["company"]: r for r in boards.jooble()}
     assert set(rows) == {"Egen", "Brex", "SpaceX"} and all(r["searched_for"] == "Remote" for r in rows.values())

@@ -1,4 +1,4 @@
-r"""The weekly ops review (job_radar/review.py): every figure in the report is one read-only query on the warehouse, over the
+r"""The weekly ops review (job_hunting/review.py): every figure in the report is one read-only query on the warehouse, over the
 seven days that end at `now`. Every row is written inside a transaction that is rolled back at the end, so the warehouse is
 left as it was; without the warehouse these tests are skipped. Run: python -m pytest tests/test_review.py
 """
@@ -10,8 +10,8 @@ from decimal import Decimal
 import psycopg
 import pytest
 
-from job_radar import db, review
-from job_radar.config import AI_PLACES
+from job_hunting import db, review
+from job_hunting.config import AI_PLACES
 
 NOW = datetime(2026, 11, 8, 12, 0, tzinfo=timezone.utc)
 DAY = timedelta(days=1)

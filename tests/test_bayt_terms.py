@@ -3,8 +3,8 @@ So Bayt is searched with each role's first plain search phrase (settings.yaml ro
 import jobspy
 import pandas as pd
 
-from job_radar import config
-from job_radar.sources import boards
+from job_hunting import config
+from job_hunting.sources import boards
 
 
 def searched(monkeypatch, site):

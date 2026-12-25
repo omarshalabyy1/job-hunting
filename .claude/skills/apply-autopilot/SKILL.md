@@ -7,7 +7,7 @@ description: Use when filling or submitting a job application form for Omar (Wor
 
 # Apply autopilot
 
-To see what the guardrails would pick right now, without opening a browser or recording anything: `.venv/Scripts/python -m job_radar.radar apply` (skill `radar-haiku`).
+To see what the guardrails would pick right now, without opening a browser or recording anything: `.venv/Scripts/python -m job_hunting.radar apply` (skill `radar-haiku`).
 
 Every application is one of a few patterns. Identify the pattern from the URL, fill it from the bank, stop where a human is needed.
 
@@ -33,7 +33,7 @@ Every application is one of a few patterns. Identify the pattern from the URL, f
 | **Lever** (`jobs.lever.co/<co>/<id>`, then `/apply`): one page | resume, links, custom questions | adapter `lever.py` | hCaptcha |
 | **Ashby** (`jobs.ashbyhq.com`), **Recruitee**, **SmartRecruiters**, **Workable** (`apply.workable.com`): one page or short steps, no account | resume, questions | adapters of the same names | CAPTCHA, a blocked page |
 | **Follow-up form** (Typeform, Google Form, "complete our online form" in a confirmation mail) | questions the employer adds after applying | read the form, answer from the bank, park the rest | submit |
-| **Apply by email** | to the posting's address, job title as subject, CV and letter PDFs attached | draft per the job-radar skill, step 5 | the send (his yes) |
+| **Apply by email** | to the posting's address, job title as subject, CV and letter PDFs attached | draft per the job-hunting skill, step 5 | the send (his yes) |
 | **Assessment** (HackerRank, Codility, HireVue, English or video exam) | timed | nothing; note the deadline in `core.deadline` | all of it |
 
 ## The bank

@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-from job_radar import research
+from job_hunting import research
 
 HEADER = "region,name,city,size,kind,what,careers,website,source"
 REPORT = f'Report text.\n```csv\n{HEADER}\nGulf,Acme,"Dubai, AE",12,AI/data,"does, things",,https://a.co,test\nEgypt,34ML,Cairo,60,product,new,,,test\n```'

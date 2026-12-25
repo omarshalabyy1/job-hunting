@@ -34,12 +34,12 @@
 
 - [ ] Write failing tests: `test_stale_boundary` (25h59m False, 26h01m True, None True).
 - [ ] Run: `.venv/Scripts/python -m pytest tests/test_heartbeat.py -v` -> FAIL (module missing).
-- [ ] Implement `stale` and `main`: read last success of `job_radar` from `core.step_run` (latest `started_at` where `status='ok'`); on connection error or `stale`, `digest.push("Job radar", reason)`; print reason; exit 1.
+- [ ] Implement `stale` and `main`: read last success of `job_hunting` from `core.step_run` (latest `started_at` where `status='ok'`); on connection error or `stale`, `digest.push("Job hunting", reason)`; print reason; exit 1.
 - [ ] Run tests -> PASS.
 
 ### Task 2: Remove the misleading publish warning
 
-**Files:** Modify `job_radar/publish.py:301-308` (the `on_neon` count and its WARNING).
+**Files:** Modify `job_hunting/publish.py:301-308` (the `on_neon` count and its WARNING).
 
 - [ ] Confirm no test expects the warning (`grep "jobs read" tests` is empty: done).
 - [ ] Delete the `on_neon` query and the warning (Neon also holds GitHub-added jobs, so the ratio means nothing; `if not jobs: raise` stays as the real guard).

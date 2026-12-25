@@ -1,8 +1,8 @@
-"""job_radar/apply/adapters/human_check.py: the page shows something only Omar passes (CAPTCHA, login wall, "verify you are human")."""
+"""job_hunting/apply/adapters/human_check.py: the page shows something only Omar passes (CAPTCHA, login wall, "verify you are human")."""
 import pytest
 
 from apply_form_helpers import browser, page  # noqa: F401  (fixtures)
-from job_radar.apply.adapters import human_check
+from job_hunting.apply.adapters import human_check
 
 WIDGETS = {
     "recaptcha v2 box": '<form><div class="g-recaptcha" data-sitekey="k"></div></form>',

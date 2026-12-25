@@ -9,7 +9,7 @@ import heartbeat  # noqa: E402
 import psycopg  # noqa: E402
 import pytest  # noqa: E402
 
-from job_radar import db  # noqa: E402
+from job_hunting import db  # noqa: E402
 
 NOW = datetime(2026, 11, 8, 12, 0, tzinfo=timezone.utc)
 

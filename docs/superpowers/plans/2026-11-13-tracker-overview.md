@@ -88,7 +88,7 @@ Test `tests/test_overview.py`
 - [ ] Run `pytest tests/test_insights.py tests/test_applications.py tests/test_overview.py` -> pass. Commit.
 
 ### Task 4: Verify and close
-- [ ] Second tracker from this worktree on 127.0.0.1:8502 (image `job-radar:3.3.2`, worktree mounted, `--env-file` the
+- [ ] Second tracker from this worktree on 127.0.0.1:8502 (image `job-hunting:3.3.2`, worktree mounted, `--env-file` the
   main checkout's `.env`, network of the compose project, `WAREHOUSE_HOST=warehouse`); check Overview, Follow-ups,
   Today, Interview rate in the browser; stop it.
 - [ ] STATE.md log line; `bash check.sh` -> `GATE: PASS`; commit.

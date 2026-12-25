@@ -1,12 +1,12 @@
-"""job_radar/apply/adapters/greenhouse.py against three saved real forms (tests/fixtures/apply/greenhouse_*.html: GitLab, Cloudflare, Discord)
+"""job_hunting/apply/adapters/greenhouse.py against three saved real forms (tests/fixtures/apply/greenhouse_*.html: GitLab, Cloudflare, Discord)
 in a real Chromium page, no network. What the tests protect: every answer comes from `resolve` and nowhere else, an unapproved required
 question is returned (the runner parks the job), fill never clicks submit, and a receipt is only given for the board's own confirmation."""
 import pytest
 
 from apply_form_helpers import (CONFIRMATIONS, REACT_SELECT_SHIM, Asked, browser, load, make_job, page,  # noqa: F401  (fixtures)
                                 strip_captcha, values)
-from job_radar.apply.adapters import greenhouse
-from job_radar.apply.queue import board_of
+from job_hunting.apply.adapters import greenhouse
+from job_hunting.apply.queue import board_of
 
 GITLAB = {"first name": "Omar", "last name": "Shalaby", "email": "omar@example.invalid", "phone": "+20 100 000 0000",
           "linkedin profile": "https://linkedin.example/in/omar", "previously worked at": "No", "employment agreements": "No"}

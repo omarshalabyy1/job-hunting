@@ -91,22 +91,22 @@ Re-test when it breaks: a refusal, a falling count or empty fields mean the verd
 
 ## Jobs on request
 
-Omar says "scrape jobs from X", "get jobs now", "find jobs at <company>": do it by hand, in this session, on his Claude plan. Rules of the job-radar repo hold (skill `job-radar`): Egypt and remote jobs only, never open a LinkedIn or Indeed page (Apify actors only; `settings.yaml` apify.boards), never apply, never log in or solve a CAPTCHA.
+Omar says "scrape jobs from X", "get jobs now", "find jobs at <company>": do it by hand, in this session, on his Claude plan. Rules of the job-hunting repo hold (skill `job-hunting`): Egypt and remote jobs only, never open a LinkedIn or Indeed page (Apify actors only; `settings.yaml` apify.boards), never apply, never log in or solve a CAPTCHA.
 
 | The source is | Route |
 |---|---|
-| A company on an ATS (Greenhouse, Lever, Ashby, Recruitee, SmartRecruiters, Workable) | The ATS's public JSON (`boards-api.greenhouse.io/v1/boards/<token>/jobs?content=true`, `api.lever.co/v0/postings/<token>?mode=json`, `api.ashbyhq.com/posting-api/job-board/<token>`); readers in `job_radar/sources/companies.py` |
+| A company on an ATS (Greenhouse, Lever, Ashby, Recruitee, SmartRecruiters, Workable) | The ATS's public JSON (`boards-api.greenhouse.io/v1/boards/<token>/jobs?content=true`, `api.lever.co/v0/postings/<token>?mode=json`, `api.ashbyhq.com/posting-api/job-board/<token>`); readers in `job_hunting/sources/companies.py` |
 | A company's own careers page | Probe, then embedded JSON or the XHR call; else Playwright; `firecrawl_scrape` or TinyFish if blocked |
-| A job board (Wuzzuf, Tanqeeb, Bayt, Jooble, Himalayas, Remotive) | The board's reader in `job_radar/sources/`; a new board: hidden API first, then HTML |
+| A job board (Wuzzuf, Tanqeeb, Bayt, Jooble, Himalayas, Remotive) | The board's reader in `job_hunting/sources/`; a new board: hidden API first, then HTML |
 | LinkedIn, Indeed, Glassdoor, Wellfound | Apify (`apify.boards`, caps in settings), or `brightdata-plugin:data-feeds` |
 | X or Reddit hiring posts | Apify (`x`, `reddit` boards: filtered by `sources/social.py`) |
 | Many companies at once | `firecrawl-company-directories`, Exa `web_search_exa`, Apollo for contacts |
 
 Then:
 
-1. Scrape into a list of `{title, job_url, company, location, date_posted, description, searched_for}` (`searched_for`: Egypt or Remote), saved as `E:\job-radar\output\scraped\<site>.json` (the container sees it as `output/scraped/`). Keep only jobs posted in the last 30 days (`KEEP_DAYS`); the age comes from the posting's own date.
-2. Store and rank them: `docker exec -w /opt/job-radar job-radar-airflow-1 /opt/job-radar-venv/bin/python -m job_radar.manual_jobs <site> output/scraped/<site>.json`. It stores each posting once as source `manual:<site>`, then runs transform and match_skills.
-3. Report: found, kept, new, the paid MCP or Apify cost, and what blocked; write the site notes (step 1). A source that works becomes a reader in `job_radar/sources/` with a saved sample and a test, so the daily run takes it over.
+1. Scrape into a list of `{title, job_url, company, location, date_posted, description, searched_for}` (`searched_for`: Egypt or Remote), saved as `E:\job-hunting\output\scraped\<site>.json` (the container sees it as `output/scraped/`). Keep only jobs posted in the last 30 days (`KEEP_DAYS`); the age comes from the posting's own date.
+2. Store and rank them: `docker exec -w /opt/job-hunting job-hunting-airflow-1 /opt/job-hunting-venv/bin/python -m job_hunting.manual_jobs <site> output/scraped/<site>.json`. It stores each posting once as source `manual:<site>`, then runs transform and match_skills.
+3. Report: found, kept, new, the paid MCP or Apify cost, and what blocked; write the site notes (step 1). A source that works becomes a reader in `job_hunting/sources/` with a saved sample and a test, so the daily run takes it over.
 
 ## 5. What to skip in each skill
 

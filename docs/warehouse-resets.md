@@ -2,7 +2,7 @@
 
 ## What happened
 
-On 2026-10-17 at 09:12:49 UTC, during the 12pm collect, the warehouse (`job-radar-warehouse-1`, Postgres 17.11) logged
+On 2026-10-17 at 09:12:49 UTC, during the 12pm collect, the warehouse (`job-hunting-warehouse-1`, Postgres 17.11) logged
 `server process (PID 50485) exited with exit code 2`, ended every connection and recovered. It was ready again at
 09:14:14. `extract_companies` had an idle connection at that moment; its next query (`load()`, steps.py:90) failed
 with `server closed the connection unexpectedly`, so the task and the run turned red. transform, match_skills,
@@ -21,8 +21,8 @@ eligibility and publish still ran, on the data that was there.
 - **Not the warehouse's port:** it is bound to 127.0.0.1 only, and only two failed logins appear: `root` and `postgres`,
   from local docker exec sessions.
 - **Not parallel load from Airflow:** `AIRFLOW__CORE__PARALLELISM` is 1, so one task runs at a time.
-- **Not job-radar's queries:** the same signature hit other Postgres containers in this VM on other days, with
-  different workloads. job-radar-airflow-db (Airflow's own metadata) shows four resets on 2026-10-14 between 23:39 and
+- **Not job-hunting's queries:** the same signature hit other Postgres containers in this VM on other days, with
+  different workloads. job-hunting-airflow-db (Airflow's own metadata) shows four resets on 2026-10-14 between 23:39 and
   23:58. client-radar-airflow-db shows two on 2026-10-15, at 22:56 and 23:39. Argus's argus-pg shows the same
   signature under long test runs. Each time, a client connection had broken just before (`could not send data to
   client: Broken pipe`).
@@ -43,8 +43,8 @@ eligibility and publish still ran, on the data that was there.
 At 11:30 UTC the Docker VM (4 GB) had 66 MB free and 702 MB swapped out. `/proc/pressure/memory` showed "full"
 at 25% over 5 minutes: a quarter of the time, every task waited for memory. The load average was 21 to 25 on
 6 CPUs. Postgres logged `autovacuum worker took too long to start; canceled`, so a fork took over a minute to
-start. Most of the memory, about 3.2 GB, was 52 hung `airflow dags list-runs job_radar -o plain` processes in
-job-radar-airflow-1. A `docker exec` poll had started one every 1.5 minutes since 09:56, and none returned. This is
+start. Most of the memory, about 3.2 GB, was 52 hung `airflow dags list-runs job_hunting -o plain` processes in
+job-hunting-airflow-1. A `docker exec` poll had started one every 1.5 minutes since 09:56, and none returned. This is
 a feedback loop: the starved VM stalls forks, a stalled Postgres child dies and resets the server, and the next
 CLI call hangs too.
 
@@ -54,7 +54,7 @@ was stopped and the 52 processes ended, the VM went from 66 MB to 2.3 GB free an
 zero.
 
 What to do:
-- Never poll Airflow's CLI with `docker exec` in a loop. To read a run's state, use `psql` on job-radar-airflow-db
+- Never poll Airflow's CLI with `docker exec` in a loop. To read a run's state, use `psql` on job-hunting-airflow-db
   with a `statement_timeout`; or put the timeout inside the container
   (`docker exec ... timeout 30 airflow ...`), never only on the host.
 - To check the VM, run `wsl -d docker-desktop sh -c "free -m; cat /proc/pressure/memory"`. "full" above a few
@@ -62,21 +62,21 @@ What to do:
 
 ## Root cause, as far as the logs can show it (before the finding above)
 
-Something sent SIGQUIT to one Postgres backend. It is not job-radar's code or SQL; it happens across every Postgres
+Something sent SIGQUIT to one Postgres backend. It is not job-hunting's code or SQL; it happens across every Postgres
 container in the Docker Desktop WSL VM, and it lines up with VM stalls under memory pressure. The logs cannot show who
 sends the signal: Postgres does not log it, and the WSL VM keeps no process audit. This is an environment problem, not
-a job-radar bug.
+a job-hunting bug.
 
 ## What was done
 
 1. **Retries, so one reset does not fail a run:** every free extract task now has `retries=2, retry_delay=2 min`
-   (dags/job_radar.py). A retry stores nothing twice (load is keyed on source + link). The paid ones (LinkedIn,
+   (dags/job_hunting.py). A retry stores nothing twice (load is keyed on source + link). The paid ones (LinkedIn,
    Apify) are left out: a retry would start a second paid run.
 2. **Diagnostics, so the next reset names its victim:** the warehouse now logs every connection and disconnection
    with the client's name (`ALTER SYSTEM`: `log_connections`, `log_disconnections`,
-   `log_line_prefix = '%m [%p] %u@%d app=%a '`, applied with `pg_reload_conf()`, no restart). Every job_radar
-   connection names its step (`application_name = "job_radar <step>"`, db.py). After the next reset, run
-   `docker logs job-radar-warehouse-1 | grep -B5 "exit code 2"`. It shows which step's session the PID served and how
+   `log_line_prefix = '%m [%p] %u@%d app=%a '`, applied with `pg_reload_conf()`, no restart). Every job_hunting
+   connection names its step (`application_name = "job_hunting <step>"`, db.py). After the next reset, run
+   `docker logs job-hunting-warehouse-1 | grep -B5 "exit code 2"`. It shows which step's session the PID served and how
    long it had been open.
 3. **No silent failures:** see "Alerts" below.
 
@@ -86,10 +86,10 @@ The same reset can hit Argus's argus-pg. The retry and diagnostics pattern appli
 ## Alerts (no silent failures)
 
 - A task that fails for good (its retries spent) emails Omar at once. The DAG's `on_failure_callback` runs
-  `python -m job_radar.alert`. Subject `job-radar FAILED: <task>`, with the last 15 lines of the task's log. One
+  `python -m job_hunting.alert`. Subject `job-hunting FAILED: <task>`, with the last 15 lines of the task's log. One
   alert per task a day (output/alerts/).
 - The collect's last task, `run_report`, emails one more alert when a step failed:
-  `job-radar: published with N steps failing`, or `... the website was not published`.
+  `job-hunting: published with N steps failing`, or `... the website was not published`.
 - Every warning of the day is in the Egypt email under "Problems in this run": a source down, 0 postings where the
   last 7 days had some, a board gone, Ollama down, Apify over its limit. Those warnings alone are reason to send the
   email.
@@ -131,7 +131,7 @@ answered the heartbeat with an error three times) and 2026-11-13 12:41 UTC (the 
 
 ## 2026-12-23: root cause found: Postgres as PID 1 and an orphaned health check
 
-`job-radar-airflow-db` reset twice (08:12:41 and 08:28:12 UTC, `server process exited with exit code 2`), and
+`job-hunting-airflow-db` reset twice (08:12:41 and 08:28:12 UTC, `server process exited with exit code 2`), and
 `extract_companies` lost its heartbeat. Its health check still had the 5 s timeout. With no init process Postgres is
 PID 1, so a `pg_isready` left behind when Docker gives up on a check becomes the postmaster's child. It exits 2 ("no
 response"), and the postmaster takes that for a crashed backend and resets every connection. That is why the victim PID

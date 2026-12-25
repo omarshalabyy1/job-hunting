@@ -2,7 +2,7 @@
 
 import pytest
 
-from job_radar.tech import is_tech_role
+from job_hunting.tech import is_tech_role
 
 
 @pytest.mark.parametrize("title", [

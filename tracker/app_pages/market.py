@@ -9,7 +9,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from job_radar.config import KEEP_DAYS, ROLE_LABEL
+from job_hunting.config import KEEP_DAYS, ROLE_LABEL
 from tracker.common import BLUE, GRAY, ORANGE, PRIORITY_ROLES, colors, filtered, load_jobs, nothing_matches, query
 
 st.title("Market", icon=":material/monitoring:")

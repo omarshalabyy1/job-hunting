@@ -3,7 +3,7 @@ import ast
 import re
 from pathlib import Path
 
-PKG = Path(__file__).resolve().parent.parent / "job_radar"
+PKG = Path(__file__).resolve().parent.parent / "job_hunting"
 # a key that ends ORDER BY must make the order total: a primary key, or a unique pair's last column
 UNIQUE_TAIL = re.compile(r"(?:^|\.)(?:job_id|id|posting_id|message_id|label|user_id|skill|token|step)(?:\s+(?:ASC|DESC))?$")
 STEP_RUN_TAIL = re.compile(r"started_at(?:\s+(?:ASC|DESC))?$")  # core.step_run: PRIMARY KEY (step, started_at)

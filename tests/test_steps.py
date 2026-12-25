@@ -12,21 +12,21 @@ from pathlib import Path
 
 import pytest
 
-from job_radar import __main__ as main_module, eligibility, steps
+from job_hunting import __main__ as main_module, eligibility, steps
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 @pytest.mark.parametrize("env, expected", [("somewhere/else", Path("somewhere/else")), ("", ROOT / "output")])
 def test_output_is_the_env_folder_or_the_repos_output(env, expected):
-    """One output folder for the laptop's runs and Docker's: JOB_RADAR_OUTPUT, else the repo's output/ (set even
+    """One output folder for the laptop's runs and Docker's: JOB_HUNTING_OUTPUT, else the repo's output/ (set even
     when empty, so a value in .env cannot leak into the check)."""
-    result = subprocess.run([sys.executable, "-c", "from job_radar import config; print(config.OUTPUT)"], cwd=ROOT,
-                            capture_output=True, text=True, env={**os.environ, "JOB_RADAR_OUTPUT": env})
+    result = subprocess.run([sys.executable, "-c", "from job_hunting import config; print(config.OUTPUT)"], cwd=ROOT,
+                            capture_output=True, text=True, env={**os.environ, "JOB_HUNTING_OUTPUT": env})
     assert Path(result.stdout.strip()) == expected, result.stderr[-500:]
 
 
-@pytest.mark.parametrize("module", ["job_radar.steps", "job_radar.__main__"])
+@pytest.mark.parametrize("module", ["job_hunting.steps", "job_hunting.__main__"])
 def test_importing_the_steps_does_not_load_the_claude_sdk(module):
     """The SDK is most of the import time (about 25 of 28 s on a loaded laptop); only the steps that call Claude load it."""
     code = f"import sys, {module}; assert 'anthropic' not in sys.modules, 'anthropic was imported'"
@@ -39,7 +39,7 @@ def test_importing_the_steps_does_not_load_the_claude_sdk(module):
     (["embed", "tailor"], True), (["track_applications"], True), (["eligibility"], True), (["all"], True)])
 def test_the_claude_sdk_is_wrapped_only_for_a_run_with_a_claude_step(monkeypatch, argv, watched):
     calls = []
-    monkeypatch.setattr(sys, "argv", ["job_radar", *argv])
+    monkeypatch.setattr(sys, "argv", ["job_hunting", *argv])
     monkeypatch.setattr(main_module.runlog, "watch_claude", lambda: calls.append("watch"))
     monkeypatch.setattr(main_module.runlog, "run", lambda conn, name, step: None)
     monkeypatch.setattr(main_module, "connect", lambda: __import__("contextlib").nullcontext())
@@ -122,7 +122,7 @@ import smtplib  # noqa: E402
 import psycopg  # noqa: E402
 from dotenv import load_dotenv  # noqa: E402
 
-from job_radar import config, db  # noqa: E402
+from job_hunting import config, db  # noqa: E402
 
 load_dotenv(ROOT / ".env")
 
@@ -307,7 +307,7 @@ def test_the_egypt_email_goes_out_on_a_day_with_no_new_job_when_a_follow_up_is_d
     """A follow-up must not wait for a day with a new job. Nothing is sent: send is a fake."""
     from datetime import datetime, time, timedelta
 
-    from job_radar import applications
+    from job_hunting import applications
 
     sent = []
     monkeypatch.setattr(steps, "OUTPUT", tmp_path)  # not today's real follow-up marker
@@ -333,7 +333,7 @@ def test_a_second_collect_the_same_day_does_not_send_the_follow_ups_alone_again(
     """The follow-up-only Egypt email goes once per Cairo day (a marker in output/); a day with a new job still sends. send is a fake and the commit a no-op."""
     from datetime import datetime, time, timedelta
 
-    from job_radar import applications
+    from job_hunting import applications
 
     sent = []
     monkeypatch.setattr(steps, "send", lambda body, title, name: sent.append(title) or True)  # pretends Gmail accepted it
@@ -356,7 +356,7 @@ def test_a_second_collect_the_same_day_does_not_send_the_follow_ups_alone_again(
 def test_a_step_that_starts_again_marks_its_killed_runs_failed_and_leaves_the_rest(conn):
     """A 'running' row older than the longest Airflow timeout (runlog.STALE_SECONDS) is a run Airflow killed; a younger
     one may be a run in progress, another step's row is not this step's to close, and a finished row stays as it is."""
-    from job_radar import runlog
+    from job_hunting import runlog
 
     for age, step, status in [(11, "zz_step", "running"), (1, "zz_step", "running"), (11, "zz_other", "running"), (30, "zz_step", "ok")]:
         conn.execute("INSERT INTO core.step_run (step, started_at, status) VALUES (%s, now() - make_interval(mins => %s), %s)",
@@ -383,14 +383,14 @@ def test_descendants_are_every_child_and_grandchild_of_the_process_whatever_its_
 
 
 def leaving(step: str, watchdog_seconds: int = 210):
-    """`python -m job_radar extract_bayt` with the step replaced by `step` (one line of Python), the warehouse unreachable
+    """`python -m job_hunting extract_bayt` with the step replaced by `step` (one line of Python), the warehouse unreachable
     (port 1: the watchdog's run-log write must fail quietly, and no test writes to the real one). Returns the finished
     process and the seconds it took; an output pipe still held open by a child would make it wait for that child."""
     code = "\n".join([
-        "import sys, time", "from contextlib import nullcontext", "from job_radar import __main__ as m",
+        "import sys, time", "from contextlib import nullcontext", "from job_hunting import __main__ as m",
         f"m.WATCHDOG_SECONDS = {watchdog_seconds}", "m.connect = lambda: nullcontext()",
         "m.runlog.run = lambda conn, name, step: step(conn)", f"def step(conn):\n    {step}",
-        "m.steps.extract_bayt = step", "sys.argv = ['job_radar', 'extract_bayt']", "m.run()"])
+        "m.steps.extract_bayt = step", "sys.argv = ['job_hunting', 'extract_bayt']", "m.run()"])
     env = {**os.environ, "WAREHOUSE_HOST": "127.0.0.1", "WAREHOUSE_PORT": "1", "WAREHOUSE_PASSWORD": "x"}
     began = time.monotonic()
     result = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, env=env, timeout=45)
@@ -416,7 +416,7 @@ def test_leaving_kills_a_browser_the_step_left_running_so_the_output_pipe_ends()
 
 
 def test_a_watchdog_stop_turns_only_this_runs_running_row_into_warn(conn):
-    from job_radar import runlog
+    from job_hunting import runlog
 
     for age, step in [(1, "zz_step"), (10, "zz_step"), (1, "zz_other")]:
         conn.execute("INSERT INTO core.step_run (step, started_at, status) VALUES (%s, now() - make_interval(mins => %s), 'running')",
@@ -430,7 +430,7 @@ def test_a_watchdog_stop_turns_only_this_runs_running_row_into_warn(conn):
 
 
 def test_job_key_ignores_company_spacing_case_and_legal_suffix():
-    from job_radar.steps import job_key
+    from job_hunting.steps import job_key
 
     assert (job_key("Data Engineer - Cairo", "Care Access", "u1") == job_key("data engineer", "careaccess", "u2")
             == job_key("Data Engineer", "CARE ACCESS Ltd.", "u3"))
@@ -439,7 +439,7 @@ def test_job_key_ignores_company_spacing_case_and_legal_suffix():
 
 
 def test_years_required_reads_the_most_years_a_posting_asks_for():
-    from job_radar.steps import years_required
+    from job_hunting.steps import years_required
 
     assert years_required("4+ years of experience in data engineering, 3+ years of hands-on PySpark experience") == 4
     assert years_required("Minimum 2-3 years' experience with SQL") == 2
@@ -549,7 +549,7 @@ def test_salary_reads_each_boards_own_fields_and_skips_no_amount_or_no_currency(
 
 def test_a_salary_becomes_a_year_in_dollars_and_euros_at_the_rate_of_its_day():
     from datetime import date
-    from job_radar import fx
+    from job_hunting import fx
     rates = {date(2026, 10, 1): {"EUR": 1.0, "USD": 1.1, "PLN": 4.4}, date(2026, 10, 5): {"EUR": 1.0, "USD": 1.2, "PLN": 4.8}}
     assert fx.yearly(4400, 8800, "PLN", "monthly", date(2026, 10, 3), rates) == {  # the rate of Oct 1, the last day before
         "eur_min": 12000, "eur_max": 24000, "usd_min": 13200, "usd_max": 26400, "plausible": True}
@@ -586,7 +586,7 @@ def test_a_job_for_the_website_only_reaches_no_step_of_yours(conn, monkeypatch):
     page read or your attention sees it: eligibility, embed, grade, mart.job_status (the emails, the tracker,
     export_career_ops). describe reads its page too, after yours (a job with no text lists no skills on the website).
     Each is checked against a job of yours with the same text, rolled back."""
-    from job_radar import embed, grade
+    from job_hunting import embed, grade
     text = "Build Spark pipelines in Python and SQL. " * 5
     yours = add_job(conn, "yours_leak", text)
     wide = add_job(conn, "website_only_leak", text)
@@ -875,7 +875,7 @@ def test_the_same_job_on_linkedin_and_indeed_is_one_job(conn):
 
 
 def test_reasons_lists_only_the_nonzero_counts():
-    from job_radar.config import reasons
+    from job_hunting.config import reasons
     assert reasons(closed=2, thrown_away=0, time_ran_out=3) == " (closed 2, time ran out 3)"
     assert reasons(closed=0) == ""
 

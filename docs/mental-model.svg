@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" width="1000" height="330" role="img" aria-label="The mental model: job-radar is a scout that works for you. 1 Sweep, the scout walks the job market: 28 sources at 12pm. 2 Sift, it keeps only what fits you: your roles, places and level in settings.yaml. 3 Merge, one card per job, never twice: raw to core, one row per job. 4 Rank, best first, in your inbox: skills matched, emails at 12:30pm. 5 Act, you decide and your coach helps: the tracker and Claude's /career.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" width="1000" height="330" role="img" aria-label="The mental model: job-hunting is a scout that works for you. 1 Sweep, the scout walks the job market: 28 sources at 12pm. 2 Sift, it keeps only what fits you: your roles, places and level in settings.yaml. 3 Merge, one card per job, never twice: raw to core, one row per job. 4 Rank, best first, in your inbox: skills matched, emails at 12:30pm. 5 Act, you decide and your coach helps: the tracker and Claude's /career.">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0B1220"/>
@@ -36,7 +36,7 @@
   <text x="104" y="143" class="step">Sweep</text>
   <text x="64" y="178" class="story">The scout walks</text>
   <text x="64" y="196" class="story">the job market</text>
-  <text x="64" y="232" class="tag">IN JOB-RADAR</text>
+  <text x="64" y="232" class="tag">IN JOB-HUNTING</text>
   <text x="64" y="250" class="tech">28 sources,</text>
   <text x="64" y="266" class="tech">at 12pm</text>
 
@@ -47,7 +47,7 @@
   <text x="288" y="143" class="step">Sift</text>
   <text x="248" y="178" class="story">Keeps only what</text>
   <text x="248" y="196" class="story">fits you</text>
-  <text x="248" y="232" class="tag">IN JOB-RADAR</text>
+  <text x="248" y="232" class="tag">IN JOB-HUNTING</text>
   <text x="248" y="250" class="tech">roles, places, level</text>
   <text x="248" y="266" class="tech">in settings.yaml</text>
 
@@ -58,7 +58,7 @@
   <text x="472" y="143" class="step">Merge</text>
   <text x="432" y="178" class="story">One card per job,</text>
   <text x="432" y="196" class="story">never twice</text>
-  <text x="432" y="232" class="tag">IN JOB-RADAR</text>
+  <text x="432" y="232" class="tag">IN JOB-HUNTING</text>
   <text x="432" y="250" class="tech">raw &#8594; core,</text>
   <text x="432" y="266" class="tech">one row per job</text>
 
@@ -69,7 +69,7 @@
   <text x="656" y="143" class="step">Rank</text>
   <text x="616" y="178" class="story">Best first,</text>
   <text x="616" y="196" class="story">in your inbox</text>
-  <text x="616" y="232" class="tag">IN JOB-RADAR</text>
+  <text x="616" y="232" class="tag">IN JOB-HUNTING</text>
   <text x="616" y="250" class="tech">skills matched; emails</text>
   <text x="616" y="266" class="tech">at 12:30pm</text>
 
@@ -80,7 +80,7 @@
   <text x="840" y="143" class="step">Act</text>
   <text x="800" y="178" class="story">You decide; your</text>
   <text x="800" y="196" class="story">coach helps</text>
-  <text x="800" y="232" class="tag">IN JOB-RADAR</text>
+  <text x="800" y="232" class="tag">IN JOB-HUNTING</text>
   <text x="800" y="250" class="tech">the tracker, and</text>
   <text x="800" y="266" class="tech">Claude's /career</text>
 

@@ -8,8 +8,8 @@ from pathlib import Path
 import psycopg
 import pytest
 
-from job_radar import db
-from job_radar.applications import job_outcomes
+from job_hunting import db
+from job_hunting.applications import job_outcomes
 from tracker.insights_tab import JOBS, MAIL, STATUSES, age_band, applications, rates
 
 NOW = datetime(2026, 10, 30, 12, tzinfo=timezone.utc)
@@ -74,7 +74,7 @@ def test_the_insights_queries_run_on_the_warehouse_schema():
 def one_application(monkeypatch, tmp_path):
     """One graded job you applied to, with its emails, a follow-up draft and a Ready draft, committed to the throwaway
     database (the page opens its own connection) and deleted after the test; the drafts in tmp_path."""
-    from job_radar import applications, tailor
+    from job_hunting import applications, tailor
     try:
         conn = db.connect()
     except (KeyError, psycopg.OperationalError) as e:

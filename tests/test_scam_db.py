@@ -3,8 +3,8 @@
 import psycopg
 import pytest
 
-from job_radar import db, eligibility, steps
-from job_radar.config import HOME
+from job_hunting import db, eligibility, steps
+from job_hunting.config import HOME
 
 
 class RolledBack:
@@ -106,7 +106,7 @@ def test_a_forwarded_post_with_no_place_and_an_unlisted_role_is_in_scope(conn):
 
 
 def test_the_published_restriction_hides_a_scam_and_keeps_the_rest(conn):
-    from job_radar import publish
+    from job_hunting import publish
     expression = publish.WIDE_SQL["restriction"].replace("%%", "%")
     rows = conn.execute(f"SELECT {expression} FROM (VALUES ('scam: x'), ('no longer open: y'), (NULL)) AS t(restriction)").fetchall()
     assert [r[0] for r in rows] == [None, "no longer open: y", None]

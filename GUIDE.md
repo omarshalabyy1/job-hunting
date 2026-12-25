@@ -1,18 +1,18 @@
 <p align="center">
-  <img width="100%" src="docs/mental-model.svg" alt="The mental model: job-radar is a scout that works for you. 1 Sweep, the scout walks the job market: 28 sources at 12pm. 2 Sift, it keeps only what fits you: your roles, places and level in settings.yaml. 3 Merge, one card per job, never twice. 4 Rank, best first, in your inbox. 5 Act, you decide and your coach helps: the tracker and Claude's /career.">
+  <img width="100%" src="docs/mental-model.svg" alt="The mental model: job-hunting is a scout that works for you. 1 Sweep, the scout walks the job market: 28 sources at 12pm. 2 Sift, it keeps only what fits you: your roles, places and level in settings.yaml. 3 Merge, one card per job, never twice. 4 Rank, best first, in your inbox. 5 Act, you decide and your coach helps: the tracker and Claude's /career.">
 </p>
 
-# 👣 job-radar, in baby steps
+# 👣 job-hunting, in baby steps
 
-New to job-radar? Start here. First the picture to keep in your head, then every step from an
+New to job-hunting? Start here. First the picture to keep in your head, then every step from an
 empty laptop to your first application, one small step at a time. The [README](README.md) is the
 reference; this is the walk-through.
 
 ## 🧠 The mental model
 
-Think of job-radar as **a scout that works for you**. Five stations, always in this order:
+Think of job-hunting as **a scout that works for you**. Five stations, always in this order:
 
-| # | Station | Picture it as | What does it in job-radar |
+| # | Station | Picture it as | What does it in job-hunting |
 |---|---|---|---|
 | 1 | 🔵 **Sweep** | The scout walks the whole job market | Airflow runs the *collect* at 12pm: 28 sources, from Wuzzuf and Indeed to 119 company career pages in Egypt and your Gmail alerts |
 | 2 | 🟢 **Sift** | It keeps only what fits you | your rules in `settings.yaml`: roles, places, level; onsite only in Cairo or Giza, remote anywhere else |
@@ -48,26 +48,26 @@ You need:
 
 1. Download and install [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 2. Open it once and let it finish starting (the whale icon stops moving).
-3. In its settings, turn on **Start Docker Desktop when you sign in**: job-radar runs only while
+3. In its settings, turn on **Start Docker Desktop when you sign in**: job-hunting runs only while
    Docker runs.
 
 ### Step 2 · Get the code
 
 ```bash
-git clone https://github.com/omarshalabyy1/job-radar.git
-cd job-radar
+git clone https://github.com/omarshalabyy1/job-hunting.git
+cd job-hunting
 ```
 
 ### Step 3 · Make a Gmail app password
 
-job-radar sends your emails and reads your job alerts with an *app password*, never your real
+job-hunting sends your emails and reads your job alerts with an *app password*, never your real
 password.
 
 1. Open https://myaccount.google.com/apppasswords (sign in if asked).
-2. Type a name such as `job-radar` and press **Create**.
+2. Type a name such as `job-hunting` and press **Create**.
 3. Copy the 16-letter code it shows. You will paste it in the next step; you can't see it again.
 
-> Want job-radar to read alerts from more inboxes? Make an app password in each of them too.
+> Want job-hunting to read alerts from more inboxes? Make an app password in each of them too.
 
 ### Step 4 · Fill in your `.env`
 
@@ -89,7 +89,7 @@ Open `.env` in any text editor and fill in:
 
 Save the file. It is listed in `.gitignore`, so it never leaves your laptop.
 
-### Step 5 · Start job-radar
+### Step 5 · Start job-hunting
 
 ```bash
 docker compose up -d --build
@@ -102,16 +102,16 @@ that four containers are up:
 docker ps --format "{{.Names}}  {{.Status}}"
 ```
 
-You should see `job-radar-warehouse-1`, `job-radar-airflow-db-1`, `job-radar-airflow-1` and
-`job-radar-tracker-1`, all `Up`.
+You should see `job-hunting-warehouse-1`, `job-hunting-airflow-db-1`, `job-hunting-airflow-1` and
+`job-hunting-tracker-1`, all `Up`.
 
 ### Step 6 · Run your first collect
 
 1. Open Airflow on port 8081 (no login).
-2. You see five DAGs: `job_radar` (the collect; Claude grades the 20 jobs closest to your CV at its end), the two
-   email ones, `job_radar_applications` (your mailbox, every hour) and `job_radar_backup` (a copy of the warehouse
+2. You see five DAGs: `job_hunting` (the collect; Claude grades the 20 jobs closest to your CV at its end), the two
+   email ones, `job_hunting_applications` (your mailbox, every hour) and `job_hunting_backup` (a copy of the warehouse
    every night at 3am in `output\backups`, the newest 14 kept).
-3. Click `job_radar`, then **Trigger** (top right).
+3. Click `job_hunting`, then **Trigger** (top right).
 4. Wait about 15 minutes (the tasks run one by one). Every task box turns green; click a box and **Logs** to read what each
    source found ("freehire: 175 postings, 91 new").
 
@@ -127,14 +127,14 @@ You should see `job-radar-warehouse-1`, `job-radar-airflow-db-1`, `job-radar-air
 ### Step 8 · Get your first email
 
 Both emails go right after each collect; to send them again now, in Airflow, **Trigger**
-`job_radar_email_egypt` and `job_radar_email_abroad`. Each job is emailed once, so the next email
+`job_hunting_email_egypt` and `job_hunting_email_abroad`. Each job is emailed once, so the next email
 brings only new ones.
 
 ### Step 9 · Turn on job alerts
 
-Job alerts are how LinkedIn's jobs reach job-radar (it never visits LinkedIn itself). On LinkedIn,
+Job alerts are how LinkedIn's jobs reach job-hunting (it never visits LinkedIn itself). On LinkedIn,
 Wuzzuf, Indeed and Wellfound, create alerts for your roles and send them to an inbox listed in
-`MAILBOXES`. job-radar reads every email there, spam included, and takes only the job links.
+`MAILBOXES`. job-hunting reads every email there, spam included, and takes only the job links.
 
 ### Step 10 · Make it yours
 
@@ -186,7 +186,7 @@ Every collect, Claude already scores the jobs closest to your CV and drafts Egyp
 where you review and finish them. Claude grades only jobs that have a description; LinkedIn pages are never opened,
 so paste the description in `/career` to get a grade.
 
-**On Haiku, to save your Claude limit:** say "radar haiku" (skill `radar-haiku`). It runs `.venv/Scripts/python -m job_radar.radar status`, `run`, `wait`, `review`, `tailor <id>`, `add` (jobs Claude found by hand) `apply` (a preview, never a submit) or `inbox` (emails that need you, overdue first). Every command ends with `RESULT:` and the one `NEXT:` step; on FAIL or STOP it stops and tells you what it printed. Rules: [docs/run-policy.md](docs/run-policy.md).
+**On Haiku, to save your Claude limit:** say "radar haiku" (skill `radar-haiku`). It runs `.venv/Scripts/python -m job_hunting.radar status`, `run`, `wait`, `review`, `tailor <id>`, `add` (jobs Claude found by hand) `apply` (a preview, never a submit) or `inbox` (emails that need you, overdue first). Every command ends with `RESULT:` and the one `NEXT:` step; on FAIL or STOP it stops and tells you what it printed. Rules: [docs/run-policy.md](docs/run-policy.md).
 
 What to expect, step by step:
 
@@ -194,7 +194,7 @@ What to expect, step by step:
    **C** a stretch, **D/F** skip.
 2. You pick the jobs you like.
 3. For each, Claude writes `cv.md`, `cover-letter.md` and `notes.md` in
-   `E:\job-radar\output\applications\<date>\<company>-<title>\`, using only what is true in your CV.
+   `E:\job-hunting\output\applications\<date>\<company>-<title>\`, using only what is true in your CV.
 4. To apply, Claude shows you exactly what will be sent and waits for your **yes**, one job at a
    time. Logins, passwords and CAPTCHAs are yours. LinkedIn and Indeed applications stay manual:
    their terms ban automation.
@@ -207,9 +207,9 @@ What to expect, step by step:
 | A task is red | Click it → **Logs**. Network hiccups fix themselves on the next run. A collect red at `check_extracts` means `schema` or an extract did not succeed. The tracker's **Last run** tab shows what every step did. |
 | Airflow or the tracker won't open | Is Docker Desktop running? Then `docker compose up -d`. |
 | Everything is slow | Another Docker stack may be using every CPU; stop it, or restart Docker Desktop. |
-| A site seems skipped | It asked job-radar to wait (a file in `output/waits/`); it comes back by itself. |
+| A site seems skipped | It asked job-hunting to wait (a file in `output/waits/`); it comes back by itself. |
 | Every task of a run is skipped | The warehouse was down ("the warehouse is unreachable, skipped" in the log): `docker compose up -d`; the next run catches up. |
-| A WARNING says a board suddenly dropped all, or none, of its postings | The board changed its locations, or the eligibility rule broke: look at that board's postings and `job_radar\eligibility.py`. |
+| A WARNING says a board suddenly dropped all, or none, of its postings | The board changed its locations, or the eligibility rule broke: look at that board's postings and `job_hunting\eligibility.py`. |
 | You need the warehouse back from a copy | `pg_restore` the newest `output\backups\nightly-<day>.dump` into a database (it holds `core` and `raw`; the schema step makes the views again). |
 | A company shows *blocked* | Its site shows a bot check: run `.venv\Scripts\python scripts\open_blocked.py`, get past the check in the window, press Enter. Its session is saved for the next runs. |
 
@@ -219,11 +219,11 @@ More in the README's [Troubleshooting](README.md).
 
 | Word | Means |
 |---|---|
-| **Collect** | one run of the scout over all sources (`job_radar` in Airflow) |
+| **Collect** | one run of the scout over all sources (`job_hunting` in Airflow) |
 | **DAG** / **task** | Airflow's name for a scheduled job / one step of it |
 | **raw → core → mart** | the warehouse's three floors: every posting as found; one row per job; the views the email and tracker read |
 | **In scope** | a job that passed your rules (role, place, level) |
-| **Hold** | a site asked job-radar to wait (429), so it waits; see `output/waits/` |
+| **Hold** | a site asked job-hunting to wait (429), so it waits; see `output/waits/` |
 | **Starred** ⭐ | a job at one of your companies |
 | **Digest** | one of the two emails |
 

@@ -2,7 +2,7 @@
 be in the tracker"), from what the email says, and invents nothing."""
 from datetime import datetime, timezone
 
-from job_radar.check_applications import check_applications, linkedin_posting
+from job_hunting.check_applications import check_applications, linkedin_posting
 from test_steps import RolledBack, conn  # noqa: F401  (conn is the warehouse fixture)
 
 NOW = datetime.now(timezone.utc)

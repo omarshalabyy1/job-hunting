@@ -7,8 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from job_radar import post_job
-from job_radar.post_job import PostJob, PostJobs, media_type, post_to_rows
+from job_hunting import post_job
+from job_hunting.post_job import PostJob, PostJobs, media_type, post_to_rows
 
 POSTS = Path(__file__).parent / "fixtures" / "posts"
 URL = "https://www.linkedin.com/posts/acme-123"

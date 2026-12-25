@@ -3,7 +3,7 @@ import json
 from datetime import date, timedelta
 from pathlib import Path
 
-from job_radar.sources import remote
+from job_hunting.sources import remote
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

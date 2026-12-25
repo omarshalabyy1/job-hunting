@@ -5,7 +5,7 @@ Date: 2026-11-22. Status: draft for Omar's approval.
 ## Intent
 
 Omar's Claude subscription has a usage limit. He wants a Claude Code session on **Haiku 5.5** (medium or high effort) to
-drive job-radar end to end, with no errors, no hallucinations and no bad actions: run and check the daily collect,
+drive job-hunting end to end, with no errors, no hallucinations and no bad actions: run and check the daily collect,
 review matches, tailor CVs and letters, add jobs Claude found by hand, and run the apply queue. Haiku must be able to do
 this reliably, so the judgment lives in tested code and Haiku only follows it.
 
@@ -27,14 +27,14 @@ this reliably, so the judgment lives in tested code and Haiku only follows it.
 
 - Haiku writes SQL, reads Airflow logs or picks jobs by its own judgment.
 - Anything applies, sends email or loosens a guardrail because Haiku ran a command.
-- The runbook grows into a second copy of the `job-radar` skill.
+- The runbook grows into a second copy of the `job-hunting` skill.
 
 ## Constraints
 
 - `CLAUDE.md` and `AGENTS.md` rules hold: TDD, `bash check.sh` must print `GATE: PASS`, no `.env` edits, no Neon DROP,
   applying only inside `docs/superpowers/plans/2026-11-08-auto-apply.md`, watch runs through the warehouse, never by
   looping the `airflow` CLI.
-- Runs on Omar's Windows laptop: Git Bash and PowerShell, Docker containers `job-radar-*`, warehouse on `127.0.0.1:5433`.
+- Runs on Omar's Windows laptop: Git Bash and PowerShell, Docker containers `job-hunting-*`, warehouse on `127.0.0.1:5433`.
 
 ## Approaches
 
@@ -48,7 +48,7 @@ top of 1, for an on-demand check, not a second scheduler.
 
 ## Design
 
-### 1. `python -m job_radar.radar <command>` (new `job_radar/radar.py`)
+### 1. `python -m job_hunting.radar <command>` (new `job_hunting/radar.py`)
 
 Every command prints its findings, then exactly two last lines:
 
@@ -63,7 +63,7 @@ so tests cover the logic without Docker.
 | Command | Does | PASS when |
 |---|---|---|
 | `status` | containers up (`docker ps`), warehouse reachable, today's `core.step_run` rows per step | 4 containers up, warehouse answers, no step `failed` today |
-| `run` | `status` preflight, then triggers DAG `job_radar` once (`docker exec ... airflow dags trigger`); refuses if a run is already `running` | trigger accepted; NEXT: `radar wait` |
+| `run` | `status` preflight, then triggers DAG `job_hunting` once (`docker exec ... airflow dags trigger`); refuses if a run is already `running` | trigger accepted; NEXT: `radar wait` |
 | `wait [--minutes 90]` | polls `core.step_run` through the warehouse every 60 s with a statement timeout, until `run_report` ends or the time runs out | `run_report` ok and no step `failed` |
 | `review [--limit 10]` | today's new graded jobs, ordered `score DESC, job_id ASC` | prints the table; NEXT names the top job for `tailor` |
 | `tailor <job_id>` | calls `tailor.tailor_job` inside the airflow container; checks the folder has the CV PDF (1 page), the letter and `forms.md` | all three files exist and the PDF is one page |
@@ -82,7 +82,7 @@ WebFetch, write them to a JSON file in the scratchpad in the schema above, run `
 
 ### 3. Headless wrapper `scripts/haiku_run.sh`
 
-`claude -p --model claude-haiku-5-5 --allowedTools "Bash(python -m job_radar.radar:*)" "<runbook prompt for: status, run, wait, review>"`,
+`claude -p --model claude-haiku-5-5 --allowedTools "Bash(python -m job_hunting.radar:*)" "<runbook prompt for: status, run, wait, review>"`,
 writing the answer to `output/haiku-runs/<date>.md`. It runs only when Omar starts it; putting it in Task Scheduler is a
 host setting, so the plan gives him the command instead of doing it.
 
@@ -102,7 +102,7 @@ Rules written in the run policy and enforced by tests:
 - No iteration over a set or an unordered dict where order reaches output.
 - Reruns are idempotent (already gated by `scripts/idempotency_check.py`).
 
-Work: audit `job_radar/` for selection queries without a total order and set iteration that reaches output; fix each
+Work: audit `job_hunting/` for selection queries without a total order and set iteration that reaches output; fix each
 with a failing test first. `radar.py` follows the rules from the start.
 
 ### 6. Global `CLAUDE.md` (Omar's file, approved 2026-11-22 under "apply all")

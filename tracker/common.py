@@ -5,9 +5,9 @@ import re
 import pandas as pd
 import streamlit as st
 
-from job_radar.config import BAYT_PLACES, EXPERIENCE, FEATURES, HOME, hidden_reason
-from job_radar.db import connect
-from job_radar.digest import experience
+from job_hunting.config import BAYT_PLACES, EXPERIENCE, FEATURES, HOME, hidden_reason
+from job_hunting.db import connect
+from job_hunting.digest import experience
 
 STATUSES = ["new", "saved", "applied", "interview", "offer", "rejected", "ignored"]
 OPEN = ["new", "saved", "applied", "interview", "offer"]

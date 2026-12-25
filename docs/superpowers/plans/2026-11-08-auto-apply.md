@@ -6,7 +6,7 @@
 
 **Architecture:** One warehouse queue (`core.apply_queue`) fed from graded jobs; one runner per board family (ATS adapters, plus LinkedIn and Indeed through sessions Omar logs in himself); Playwright drives the forms; Claude (SDK) only maps form fields to approved answers and never writes new facts. Every attempt writes `core.apply_attempt` with a screenshot and the exact answers sent. A kill switch and caps stop it.
 
-**Tech Stack:** Python 3.10, Playwright (Chromium), Postgres warehouse, Airflow (new DAG `job_radar_apply`, hourly, silent and free when the queue is empty), Claude via `job_radar/claude.py`, ntfy for alerts.
+**Tech Stack:** Python 3.10, Playwright (Chromium), Postgres warehouse, Airflow (new DAG `job_hunting_apply`, hourly, silent and free when the queue is empty), Claude via `job_hunting/claude.py`, ntfy for alerts.
 
 **Spec:** Omar's requests of 2026-11-08 (auto-submit; LinkedIn and Indeed through sessions he logs in and CAPTCHA-passes himself; comprehensive and intensive).
 
@@ -53,11 +53,11 @@
 ## File Structure
 
 - Create `sql/apply.sql` (applied from `schema.sql`): `core.apply_queue(job_id, board, state, reason, queued_at)`, `core.apply_attempt(id, job_id, board, started_at, finished_at, outcome, answers jsonb, screenshot text, confirmation text)`, `core.apply_question(job_id, question, parked_at, answer)`.
-- Create `job_radar/apply/queue.py`: choose and lock eligible jobs, enforce guards.
-- Create `job_radar/apply/answers.py`: load approved answers; `resolve(question, field_type, options) -> Answer | None`.
-- Create `job_radar/apply/runner.py`: one tick: pick, open, fill, submit, record.
-- Create `job_radar/apply/adapters/{greenhouse,lever,workable,ashby,smartrecruiters,recruitee,linkedin,indeed}.py`, each `class Adapter` with `can_handle(url)`, `fill(page, job, answers)`, `submit(page) -> Receipt`.
-- Create `dags/job_radar_apply.py` (hourly, `max_active_runs=1`).
+- Create `job_hunting/apply/queue.py`: choose and lock eligible jobs, enforce guards.
+- Create `job_hunting/apply/answers.py`: load approved answers; `resolve(question, field_type, options) -> Answer | None`.
+- Create `job_hunting/apply/runner.py`: one tick: pick, open, fill, submit, record.
+- Create `job_hunting/apply/adapters/{greenhouse,lever,workable,ashby,smartrecruiters,recruitee,linkedin,indeed}.py`, each `class Adapter` with `can_handle(url)`, `fill(page, job, answers)`, `submit(page) -> Receipt`.
+- Create `dags/job_hunting_apply.py` (hourly, `max_active_runs=1`).
 - Modify `settings.yaml` (`apply:` block), `docs/architecture.md`, `STATE.md`.
 - Tests: `tests/test_apply_queue.py`, `tests/test_apply_answers.py`, `tests/test_apply_runner.py`, `tests/fixtures/apply/<adapter>.html` (saved real forms).
 
@@ -65,7 +65,7 @@
 
 ### Task 1: Queue and guardrails
 
-**Files:** Create `sql/apply.sql`, `job_radar/apply/queue.py`; Test `tests/test_apply_queue.py`
+**Files:** Create `sql/apply.sql`, `job_hunting/apply/queue.py`; Test `tests/test_apply_queue.py`
 
 **Interfaces:**
 - Produces: `pick(conn, now: datetime) -> list[Job]` (guards applied, ordered by grade then freshness); `record_attempt(conn, job_id, board, outcome, answers, screenshot, confirmation) -> int`.
@@ -77,7 +77,7 @@
 
 ### Task 2: Approved answers and question parking
 
-**Files:** Create `job_radar/apply/answers.py`; Test `tests/test_apply_answers.py`
+**Files:** Create `job_hunting/apply/answers.py`; Test `tests/test_apply_answers.py`
 
 **Interfaces:**
 - Produces: `resolve(question: str, field_type: str, options: list[str] | None) -> str | None`; `park(conn, job_id, question) -> None`.
@@ -88,7 +88,7 @@
 
 ### Task 3: Runner skeleton and idempotency
 
-**Files:** Create `job_radar/apply/runner.py`; Test `tests/test_apply_runner.py`
+**Files:** Create `job_hunting/apply/runner.py`; Test `tests/test_apply_runner.py`
 
 **Interfaces:**
 - Consumes: `queue.pick`, `answers.resolve`, an `Adapter`.
@@ -119,7 +119,7 @@
 
 ### Task 6: DAG, settings, kill switch, alerts
 
-**Files:** Create `dags/job_radar_apply.py`; modify `settings.yaml`, `tests/test_dag.py`.
+**Files:** Create `dags/job_hunting_apply.py`; modify `settings.yaml`, `tests/test_dag.py`.
 
 - [ ] `apply:` block in `settings.yaml`: `enabled: false`, `mode: dry_run`, caps, `boards:` allow-list, `score_floor: 8`.
 - [ ] DAG hourly (a 15-minute run is ~100 runs a day for nothing), `max_active_runs=1`, one task `apply_tick` that makes zero LLM calls and prints nothing when no job is eligible; failure goes to the existing alert path.
@@ -136,7 +136,7 @@
 
 ### Task 8: Daily triage report (read-only)
 
-**Files:** Create `job_radar/apply/triage.py`; Test `tests/test_apply_triage.py`
+**Files:** Create `job_hunting/apply/triage.py`; Test `tests/test_apply_triage.py`
 
 **Interfaces:**
 - Produces: `classify(conn, now) -> Triage(fine, needs_you, broken, can_wait)` (each a list of items with job, board, reason, what Omar must do); `render(triage) -> str` (the daily message); `main()` writes `output/triage/<date>.md` and sends one ntfy line ("37 submitted, 3 need you, 1 broken").

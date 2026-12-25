@@ -2,11 +2,11 @@
 # day, at 7 minutes past 10 UTC (12:07pm in Cairo in winter, 1:07pm in summer; off the hour, as GitHub delays top-of-hour
 # schedules; it can start a slot late). Omar asked for 12pm, the laptop's own collect time, on 2026-11-14. Airflow on the laptop may collect too; when it has, this waits:
 #   gate    a run skips when a publish landed on Neon in the last 6 hours, from Airflow or from this workflow. The marker is
-#           the 'publish' row in tracker.step_run that publish.py writes (job_radar/publish.py): jobs.job.first_seen is a
+#           the 'publish' row in tracker.step_run that publish.py writes (job_hunting/publish.py): jobs.job.first_seen is a
 #           date and does not move when a collect finds nothing new. A run started by hand always collects.
-#   backup  the same steps as dags/job_radar.py on a fresh Postgres, seeded from Neon first (job_radar/seed.py: every Neon
+#   backup  the same steps as dags/job_hunting.py on a fresh Postgres, seeded from Neon first (job_hunting/seed.py: every Neon
 #           job with its own job_key, marked emailed), so a job Neon already has is matched by its job_key, never added
-#           twice, and published under the same id (made from job_key). Every extract_ step in job_radar/__main__.py's STEPS
+#           twice, and published under the same id (made from job_key). Every extract_ step in job_hunting/__main__.py's STEPS
 #           runs, so a new collector needs no change here; one without its secret here (LinkedIn's Apify, your mailboxes)
 #           skips itself. No Claude step and no email runs. publish prunes: Neon keeps the last 5 days of jobs (publish.py KEEP_DAYS) plus every job a user saved or tracked.
 #           After the publish, publish.py asks the website for the instant Telegram push (CRON_SECRET).
@@ -54,17 +54,17 @@ jobs:
       warehouse:
         image: postgres:17
         env:
-          POSTGRES_USER: jobradar
-          POSTGRES_PASSWORD: jobradar  # a throwaway database that ends with the run: not a secret
-          POSTGRES_DB: jobradar
+          POSTGRES_USER: jobhunting
+          POSTGRES_PASSWORD: jobhunting  # a throwaway database that ends with the run: not a secret
+          POSTGRES_DB: jobhunting
         ports:
           - 5433:5432
         options: >-
-          --health-cmd "pg_isready -U jobradar -d jobradar" --health-interval 5s --health-timeout 5s --health-retries 20
+          --health-cmd "pg_isready -U jobhunting -d jobhunting" --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       WAREHOUSE_HOST: 127.0.0.1
       WAREHOUSE_PORT: "5433"
-      WAREHOUSE_PASSWORD: jobradar
+      WAREHOUSE_PASSWORD: jobhunting
       NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
       JOOBLE_API_KEY: ${{ secrets.JOOBLE_API_KEY }}
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
@@ -89,18 +89,18 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Schema and seed from Neon
         run: |
-          python -m job_radar schema
-          python -m job_radar.seed
+          python -m job_hunting schema
+          python -m job_hunting.seed
       - name: Collect
         # as the DAG runs them: one at a time; a step that fails is a warning and the next still runs (all_done)
         run: |
-          extracts=$(python -c "from job_radar.__main__ import STEPS; print(' '.join(s for s in STEPS if s.startswith('extract_')))")
+          extracts=$(python -c "from job_hunting.__main__ import STEPS; print(' '.join(s for s in STEPS if s.startswith('extract_')))")
           for step in $extracts transform describe match_skills eligibility; do
             limit=600; [ "$step" = extract_apify ] && limit=1800  # a run per Apify board, each up to 4 minutes
-            timeout $limit python -m job_radar "$step" || echo "::warning::$step ended with exit code $?"
+            timeout $limit python -m job_hunting "$step" || echo "::warning::$step ended with exit code $?"
           done
       - name: Publish to Neon
-        run: python -m job_radar publish
+        run: python -m job_hunting publish
       - name: Save the sources' holds  # always: a failed publish must not make the next run pay for Apify again
         if: always()
         uses: actions/cache/save@v5

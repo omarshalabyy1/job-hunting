@@ -1,7 +1,7 @@
 """A NaukriGulf recommended-jobs email puts the location two lines under the title ("Company", "1 - 6 Years", "Cairo - Egypt"). It was read
 as no location, so 55 of 85 email postings became "Unknown location" and transform dropped them as not in reach (audit 2026-11-10)."""
 
-from job_radar.sources.inbox import jobs_in_email
+from job_hunting.sources.inbox import jobs_in_email
 from tests.test_steps import conn  # noqa: F401  (the rolled-back warehouse connection)
 
 CARD = ('<a href="https://www.naukrigulf.com/job/{n}"><div>{title}</div><div>{company}</div><div>1 - 6 Years</div>'
@@ -24,7 +24,7 @@ def test_a_card_with_no_place_keeps_an_empty_location_and_never_reads_the_next_c
 
 
 def test_a_posting_stored_with_no_location_gets_it_when_the_same_link_is_read_again(conn):
-    from job_radar import steps
+    from job_hunting import steps
     row = {"source": "email", "searched_for": None, "title": "Data Engineer", "company": "Nawy", "location": "", "job_url": "https://t.test/loc-1",
            "date_posted": None, "description": None, "payload": {}}
     steps.load(conn, "email", [row], record=False)

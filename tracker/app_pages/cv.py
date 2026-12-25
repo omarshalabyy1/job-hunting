@@ -3,7 +3,7 @@
 import streamlit as st
 from pypdf import PdfReader
 
-from job_radar.db import connect
+from job_hunting.db import connect
 from tracker.common import plural, query
 
 st.title("CV", icon=":material/description:")

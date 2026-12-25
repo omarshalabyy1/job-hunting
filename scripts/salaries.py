@@ -39,7 +39,7 @@ from playwright.sync_api import Error as PlaywrightError, sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 sys.path.insert(0, str(ROOT))
-from job_radar.config import OUTPUT  # noqa: E402
+from job_hunting.config import OUTPUT  # noqa: E402
 GD = "https://www.glassdoor.com"
 
 # Glassdoor's country ids, each checked on its role page ("How much does a ... make in <country>?")
@@ -49,7 +49,7 @@ COUNTRIES = {"Egypt": 69, "USA": 1, "United States": 1, "United Kingdom": 2, "UK
 SLUG = {1: "United-States", 2: "United-Kingdom", 3: "Canada", 6: "United-Arab-Emirates", 69: "Egypt",
         96: "Germany", 207: "Saudi-Arabia", 219: "Spain", 178: "Netherlands"}
 
-# the Glassdoor title searched for each job-radar role, and the words that mark the same role
+# the Glassdoor title searched for each job-hunting role, and the words that mark the same role
 ROLES = {"Data Engineer": ("data engineer", r"data engineer"),
          "AI & Data Engineer": ("data engineer", r"data engineer|ai engineer"),
          "AI Engineer (NLP, LLM, agents, RAG)": ("ai engineer", r"\bai engineer|machine learning|\bml engineer"),
@@ -197,7 +197,7 @@ def done_before(folder: Path) -> set:
 def main() -> None:
     every = "--all" in sys.argv
     args = [a for a in sys.argv[1:] if a != "--all"]
-    with psycopg.connect(host="127.0.0.1", port=5433, dbname="jobradar", user="jobradar",
+    with psycopg.connect(host="127.0.0.1", port=5433, dbname="jobhunting", user="jobhunting",
                          password=os.environ["WAREHOUSE_PASSWORD"]) as conn:
         names = dict(a.split("=", 1) for a in args if "=" in a)  # job id -> Glassdoor name
         if every:  # one job for each company, country and role

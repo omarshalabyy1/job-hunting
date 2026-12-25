@@ -1,13 +1,13 @@
-"""job_radar/apply/runner.py: one tick of the apply runner. Fake adapter, fake page, no network, no LLM."""
+"""job_hunting/apply/runner.py: one tick of the apply runner. Fake adapter, fake page, no network, no LLM."""
 from datetime import datetime, timezone
 from pathlib import Path
 
 import psycopg
 import pytest
 
-from job_radar import claude, config, db, llm, tailor
-from job_radar.apply import queue, runner
-from job_radar.apply.adapters.base import Field, Receipt
+from job_hunting import claude, config, db, llm, tailor
+from job_hunting.apply import queue, runner
+from job_hunting.apply.adapters.base import Field, Receipt
 
 NOW = datetime(2026, 11, 8, 12, 0, tzinfo=timezone.utc)
 PREFIX = "apply-runner-test-"

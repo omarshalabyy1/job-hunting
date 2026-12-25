@@ -22,21 +22,21 @@ Each collect ends with `publish`, which copies the jobs and your grades to Neon,
    sudo apt update && sudo apt install -y docker.io docker-compose-v2 git
    sudo usermod -aG docker $USER
    ```
-3. `git clone https://github.com/omarshalabyy1/job-radar && cd job-radar`
+3. `git clone https://github.com/omarshalabyy1/job-hunting && cd job-hunting`
 4. From the laptop, copy `.env` (it holds your keys, `NEON_DATABASE_URL` and `OWNER_EMAIL` included; never commit it)
    and your saved logins (the VM has no screen for `open_blocked.py`):
    ```bash
-   scp .env <vm>:job-radar/.env
-   scp -r output/sessions <vm>:job-radar/output/
+   scp .env <vm>:job-hunting/.env
+   scp -r output/sessions <vm>:job-hunting/output/
    ```
-   Your `.env` has `JOB_RADAR_OUTPUT=E:/...`? Delete that line on the VM: there the repo's `output/` is used.
+   Your `.env` has `JOB_HUNTING_OUTPUT=E:/...`? Delete that line on the VM: there the repo's `output/` is used.
 5. Start: `docker compose -f docker-compose.yml -f docker-compose.oracle.yml up -d --build`
    (the first build compiles Chromium's dependencies for Arm; allow 10 minutes).
-6. Restore your data: copy the newest backup over (`scp output/backups/nightly-<day>.dump <vm>:job-radar/output/backups/`), then
-   `docker exec -i job-radar-warehouse-1 pg_restore -U jobradar -d jobradar --clean --if-exists < output/backups/nightly-<day>.dump`
+6. Restore your data: copy the newest backup over (`scp output/backups/nightly-<day>.dump <vm>:job-hunting/output/backups/`), then
+   `docker exec -i job-hunting-warehouse-1 pg_restore -U jobhunting -d jobhunting --clean --if-exists < output/backups/nightly-<day>.dump`
 7. Open Airflow and the tracker through a tunnel: `ssh -L 8501:127.0.0.1:8501 -L 8081:127.0.0.1:8081 <vm>`, then
    http://127.0.0.1:8501 and http://127.0.0.1:8081.
-8. Trigger `job_radar` once in Airflow and check it like a laptop run; its `publish` task's log ends with
+8. Trigger `job_hunting` once in Airflow and check it like a laptop run; its `publish` task's log ends with
    `publish: N jobs read, ...`.
 
 ## Then
@@ -44,7 +44,7 @@ Each collect ends with `publish`, which copies the jobs and your grades to Neon,
 - Stop the laptop's stack (`docker compose down` there), so two copies do not email you twice.
 - `.github/workflows/daily-backup.yml` checks Neon every day: with nothing from today's collect, its run fails and
   GitHub emails you.
-- The 3am backup stays on the VM's disk. Copy it off the box now and then: `scp <vm>:job-radar/output/backups/nightly-*.dump .`
+- The 3am backup stays on the VM's disk. Copy it off the box now and then: `scp <vm>:job-hunting/output/backups/nightly-*.dump .`
 - Update with `git pull` and `docker compose -f docker-compose.yml -f docker-compose.oracle.yml restart airflow tracker`
   (the containers mount the repo).
 

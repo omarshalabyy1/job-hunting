@@ -7,7 +7,7 @@ from pathlib import Path
 import psycopg
 import pytest
 
-from job_radar import db
+from job_hunting import db
 
 SCHEMA = (Path(__file__).resolve().parent.parent / "sql" / "schema.sql").read_text(encoding="utf-8")
 VIEW = SCHEMA[SCHEMA.index("CREATE VIEW mart.job_status AS"):]

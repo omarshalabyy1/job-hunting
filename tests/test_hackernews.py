@@ -1,5 +1,5 @@
 """The Hacker News "Who is hiring?" reader: the thread's top comments that name one of your roles and where the work is done."""
-from job_radar.sources import remote
+from job_hunting.sources import remote
 
 
 class Answer:

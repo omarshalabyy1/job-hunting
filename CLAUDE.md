@@ -1,14 +1,14 @@
-# job-radar
+# job-hunting
 
 Finds remote and Egypt jobs, grades them against Omar's CV, tailors CVs and cover letters, and publishes to Neon for Fennec (radar-web).
 
 ## Map
-- `dags/job_radar.py`: the Airflow DAG (daily 12:00 Cairo). Order: extract → transform → describe → match_skills → eligibility → embed → grade → emails, tailor, publish.
-- `job_radar/`: the steps. `sources/` one module per board; `grade.py` scoring; `tailor.py` CV + cover letter; `eligibility.py` Egypt check; `publish.py` / `publish_applications.py` push to Neon; `llm.py` free models first, Claude last.
+- `dags/job_hunting.py`: the Airflow DAG (daily 12:00 Cairo). Order: extract → transform → describe → match_skills → eligibility → embed → grade → emails, tailor, publish.
+- `job_hunting/`: the steps. `sources/` one module per board; `grade.py` scoring; `tailor.py` CV + cover letter; `eligibility.py` Egypt check; `publish.py` / `publish_applications.py` push to Neon; `llm.py` free models first, Claude last.
 - `sql/`: local warehouse (raw / core / mart). `settings.yaml`: features and caps. `docs/architecture.md`: the long description (check it against the code).
 - `scripts/idempotency_check.py`: proves a rerun changes nothing. `scripts/read_emails.py`: read-only JSONL dump of `core.mail` in full.
-- Mail: `collect_inbox` (every mailbox, per-mailbox errors) then `review_inbox` (rules, then a model) read every email inside the daily run; `job_radar/checks.py` warns after a step with an empty-looking result. "An end to end run" is that one run, no manual pass (`docs/run-policy.md`).
-- `job_radar/radar.py` + skill `radar-haiku`: one command per task (status, run, wait, review, tailor, add, apply preview), each ending `RESULT:` / `NEXT:`, so a Haiku session can run the radar. `docs/run-policy.md`: who runs what, stop rules, determinism rules (`tests/test_determinism.py`).
+- Mail: `collect_inbox` (every mailbox, per-mailbox errors) then `review_inbox` (rules, then a model) read every email inside the daily run; `job_hunting/checks.py` warns after a step with an empty-looking result. "An end to end run" is that one run, no manual pass (`docs/run-policy.md`).
+- `job_hunting/radar.py` + skill `radar-haiku`: one command per task (status, run, wait, review, tailor, add, apply preview), each ending `RESULT:` / `NEXT:`, so a Haiku session can run the radar. `docs/run-policy.md`: who runs what, stop rules, determinism rules (`tests/test_determinism.py`).
 
 ## Done when
 `bash check.sh` prints `GATE: PASS` (all tests; about 3 minutes). Paste the last lines in the report.

@@ -1,12 +1,12 @@
 """The tracker's Last run tab: how each step last went (core.step_run, written by runlog.py), and what
 Claude cost and which steps failed over the last 14 days. Days are Cairo days. A step still 'running' after its
-Airflow timeout (dags/job_radar.py) was killed, and shows as killed?."""
+Airflow timeout (dags/job_hunting.py) was killed, and shows as killed?."""
 
 import streamlit as st
 
 STATUS = {"ok": "ok", "warn": "WARN", "failed": "FAILED", "off": "off", "running": "running"}
 CAIRO = "AT TIME ZONE 'Africa/Cairo'"
-# seconds Airflow lets a step run (execution_timeout in dags/job_radar.py; the others get 240), copied by hand: the DAG file
+# seconds Airflow lets a step run (execution_timeout in dags/job_hunting.py; the others get 240), copied by hand: the DAG file
 # imports Airflow, which the tracker does not have. Change both together.
 TIMEOUTS = {"extract_linkedin": 300, "describe": 150, "embed": 240, "grade_claude": 600, "tailor": 300,
             "track_applications": 300}
@@ -28,7 +28,7 @@ def render(query) -> None:
                  " input_tokens + output_tokens + cache_write_tokens + cache_read_tokens AS tokens, cost_usd"
                  " FROM core.step_run ORDER BY step, started_at DESC")
     if last.empty:
-        st.caption("No run logged yet: the next run of python -m job_radar fills this tab.")
+        st.caption("No run logged yet: the next run of python -m job_hunting fills this tab.")
         return
     last = last.sort_values("started_at", ascending=False)  # the latest run first
     last["status"] = [badge(*row) for row in zip(last["step"], last["status"], last.pop("age"))]
@@ -48,4 +48,4 @@ def render(query) -> None:
         "failed": st.column_config.NumberColumn("Failed steps", format="%d")})
     month = query(f"SELECT sum(cost_usd) AS cost_usd FROM core.step_run"
                   f" WHERE (started_at {CAIRO}) >= date_trunc('month', now() {CAIRO})")
-    st.caption(f"Claude this month: {dollars(month['cost_usd'].iloc[0])}, at the prices in job_radar/runlog.py.")
+    st.caption(f"Claude this month: {dollars(month['cost_usd'].iloc[0])}, at the prices in job_hunting/runlog.py.")

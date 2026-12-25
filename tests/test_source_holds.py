@@ -5,8 +5,8 @@ from datetime import date
 
 import pytest
 
-from job_radar import steps
-from job_radar.sources import base, boards
+from job_hunting import steps
+from job_hunting.sources import base, boards
 
 
 class Json:

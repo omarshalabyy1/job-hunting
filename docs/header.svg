@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" width="1000" height="300" role="img" aria-label="job-radar: data jobs, found for you. Egypt onsite, remote everywhere else, on Airflow, PostgreSQL, Docker and Streamlit. A terminal runs a collect over 28 sources and 119 career pages, ranks the jobs by your skills and emails them at 12:30pm.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" width="1000" height="300" role="img" aria-label="job-hunting: data jobs, found for you. Egypt onsite, remote everywhere else, on Airflow, PostgreSQL, Docker and Streamlit. A terminal runs a collect over 28 sources and 119 career pages, ranks the jobs by your skills and emails them at 12:30pm.">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0B1220"/>
@@ -37,7 +37,7 @@
   <circle cx="74" cy="84" r="6" fill="#FF5F57"/>
   <circle cx="94" cy="84" r="6" fill="#FEBC2E"/>
   <circle cx="114" cy="84" r="6" fill="#28C840"/>
-  <text x="72" y="120" class="mono" fill="#5EEAD4">$ job-radar collect</text>
+  <text x="72" y="120" class="mono" fill="#5EEAD4">$ job-hunting collect</text>
   <text x="72" y="145" class="mono" fill="#C4B5FD">-&gt; 28 sources, 119 career pages</text>
   <text x="72" y="168" class="mono" fill="#C4B5FD">-&gt; your roles, places, level</text>
   <text x="72" y="191" class="mono" fill="#C4B5FD">-&gt; ranked by your skills</text>
@@ -45,7 +45,7 @@
   <rect x="234" y="202" width="9" height="16" fill="#4ADE80" class="blink"/>
 
   <!-- Name -->
-  <text x="430" y="135" class="sans" font-size="46" font-weight="700" fill="#FFFFFF">job-radar</text>
+  <text x="430" y="135" class="sans" font-size="46" font-weight="700" fill="#FFFFFF">job-hunting</text>
   <text x="432" y="172" class="sans" font-size="20" font-weight="600" fill="#5EEAD4">Data jobs, found for you</text>
   <text x="432" y="200" class="sans" font-size="15" fill="#CBD5E1">Egypt onsite &#183; remote everywhere else</text>
   <text x="432" y="224" class="sans" font-size="15" fill="#CBD5E1">Airflow &#183; PostgreSQL &#183; Docker &#183; Streamlit</text>

@@ -1,6 +1,6 @@
 import pytest
 
-from job_radar.apply_email import apply_email
+from job_hunting.apply_email import apply_email
 
 
 @pytest.mark.parametrize("text, expected", [

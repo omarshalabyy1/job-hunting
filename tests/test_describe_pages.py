@@ -2,7 +2,7 @@
 schema.org JobPosting, so 554 of 554 pages gave no description on 2026-11-11."""
 from pathlib import Path
 
-from job_radar import steps
+from job_hunting import steps
 
 SAMPLE = (Path(__file__).parent / "fixtures" / "smartrecruiters_posting.json").read_bytes()
 

@@ -8,9 +8,9 @@ import psycopg
 import pytest
 from dotenv import load_dotenv
 
-from job_radar import db, tailor
-from job_radar.config import AI_PLACES, OUTPUT
-from job_radar.tailor import draft_day, draft_folder
+from job_hunting import db, tailor
+from job_hunting.config import AI_PLACES, OUTPUT
+from job_hunting.tailor import draft_day, draft_folder
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
@@ -211,7 +211,7 @@ def gone(status):
 
 
 def test_a_page_that_says_closed_or_is_gone_is_closed_and_a_failure_or_a_hold_is_not(monkeypatch):
-    from job_radar.sources import Held
+    from job_hunting.sources import Held
     asked = []
 
     def fetch_with(answer):

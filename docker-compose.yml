@@ -1,4 +1,4 @@
-# job-radar: the warehouse (Postgres), Airflow (scheduler, DAG processor and API server, LocalExecutor,
+# job-hunting: the warehouse (Postgres), Airflow (scheduler, DAG processor and API server, LocalExecutor,
 # in one container) with its own small Postgres for its records, and the tracker (Streamlit).
 # Everything listens on 127.0.0.1 only. Airflow's records left SQLite ("database is locked", the
 # scheduler stopped for good, 2026-10-03) and then the warehouse's Postgres: each crash of the
@@ -10,7 +10,7 @@
 #
 # Settings come from .env (gitignored; see .env.example).
 
-name: job-radar
+name: job-hunting
 
 x-job-env: &job-env
   WAREHOUSE_HOST: warehouse
@@ -33,7 +33,7 @@ x-job-env: &job-env
   OWNER_EMAIL: ${OWNER_EMAIL:-}
   CRON_SECRET: ${CRON_SECRET:-}  # radar-web's cron token: publish asks /api/cron/push for the Telegram push
   PYTHONUNBUFFERED: "1"
-  JOB_RADAR_OUTPUT: /opt/job-radar/output  # the bind mount below; set here so a host path from .env (e.g. E:/) never reaches the container
+  JOB_HUNTING_OUTPUT: /opt/job-hunting/output  # the bind mount below; set here so a host path from .env (e.g. E:/) never reaches the container
 
 services:
   warehouse:
@@ -42,15 +42,15 @@ services:
     init: true  # Postgres as PID 1 takes an orphaned health check's exit code 2 for a crashed backend and resets (docs/warehouse-resets.md)
     restart: unless-stopped
     environment:
-      POSTGRES_USER: jobradar
+      POSTGRES_USER: jobhunting
       POSTGRES_PASSWORD: ${WAREHOUSE_PASSWORD:?set in .env}
-      POSTGRES_DB: jobradar
+      POSTGRES_DB: jobhunting
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
       - warehouse-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U jobradar -d jobradar"]
+      test: ["CMD-SHELL", "pg_isready -U jobhunting -d jobhunting"]
       interval: 30s  # each check forks a backend; fewer forks while the VM is short of memory (docs/warehouse-resets.md)
       timeout: 30s  # a 5 s timeout cut pg_isready off mid-login while the VM stalled; every reset came right after one (docs/warehouse-resets.md)
       retries: 20
@@ -74,7 +74,7 @@ services:
 
   airflow:
     build: .
-    image: job-radar:3.3.2
+    image: job-hunting:3.3.2
     # Airflow's parts as separate processes: when one stops (its database gone for a moment), the
     # container exits and Docker starts it again. `airflow standalone` kept running with a dead
     # scheduler, and nothing ran until someone noticed (2026-10-03). While Postgres is still starting,
@@ -111,8 +111,8 @@ services:
     volumes:
       - airflow-home:/opt/airflow
       - ./dags:/opt/airflow/dags
-      - .:/opt/job-radar
-      - ${JOB_RADAR_OUTPUT:-./output}:/opt/job-radar/output  # the drafts and CVs: the folder JOB_RADAR_OUTPUT names in .env when set (e.g. on the E: drive), else the repo's output/
+      - .:/opt/job-hunting
+      - ${JOB_HUNTING_OUTPUT:-${JOB_RADAR_OUTPUT:-./output}}:/opt/job-hunting/output  # the drafts and CVs: the folder JOB_HUNTING_OUTPUT names in .env when set (e.g. on the E: drive), else the repo's output/
     depends_on:
       warehouse:
         condition: service_healthy
@@ -121,10 +121,10 @@ services:
 
   tracker:
     build: .
-    image: job-radar:3.3.2
-    entrypoint: /opt/job-radar-venv/bin/streamlit
-    working_dir: /opt/job-radar  # where .streamlit/config.toml (the tracker's theme) is read from
-    command: run /opt/job-radar/tracker/app.py --server.address 0.0.0.0 --server.port 8501 --server.headless true
+    image: job-hunting:3.3.2
+    entrypoint: /opt/job-hunting-venv/bin/streamlit
+    working_dir: /opt/job-hunting  # where .streamlit/config.toml (the tracker's theme) is read from
+    command: run /opt/job-hunting/tracker/app.py --server.address 0.0.0.0 --server.port 8501 --server.headless true
     restart: unless-stopped
     environment:
       <<: *job-env
@@ -134,8 +134,8 @@ services:
     ports:
       - "8501:8501"  # all interfaces: the tracker opens on the phone over home Wi-Fi
     volumes:
-      - .:/opt/job-radar
-      - ${JOB_RADAR_OUTPUT:-./output}:/opt/job-radar/output  # the drafts and CVs: the folder JOB_RADAR_OUTPUT names in .env when set (e.g. on the E: drive), else the repo's output/
+      - .:/opt/job-hunting
+      - ${JOB_HUNTING_OUTPUT:-${JOB_RADAR_OUTPUT:-./output}}:/opt/job-hunting/output  # the drafts and CVs: the folder JOB_HUNTING_OUTPUT names in .env when set (e.g. on the E: drive), else the repo's output/
     depends_on:
       airflow:
         condition: service_started

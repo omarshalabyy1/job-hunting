@@ -19,7 +19,7 @@ Logins, 2FA and CAPTCHAs are Omar's: stop that board and send ntfy; never type a
 | | |
 |---|---|
 | Job | Keeps the job sources healthy and finds more Egypt and remote jobs. |
-| Reads | `core.extract_count`, `output/waits/` holds, `job_radar/sources/`, the Airflow `job_radar` run log (read through the warehouse, never by looping the airflow CLI) |
+| Reads | `core.extract_count`, `output/waits/` holds, `job_hunting/sources/`, the Airflow `job_hunting` run log (read through the warehouse, never by looping the airflow CLI) |
 | Writes | `output/reviews/sources-<date>.md`: per board, postings, kept, verdict (working, filtered correctly, bug, blocked).; May use Apify (existing actors and `apify-rotator`, each run under its `max_charge_usd`) to research companies and read listings. |
 | Success signal | A board at zero for 7 days is named with a reason; a reader fix ships with a saved sample and a test. |
 | Needs Omar | Editing a reader (draft a PR for Omar); enabling a new board in settings. |

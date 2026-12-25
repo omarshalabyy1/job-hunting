@@ -2,7 +2,7 @@
 about 2, so a 7-year senior role is not one you can apply for. A status of yours shows it again; no years is no reason."""
 import pytest
 
-from job_radar import config
+from job_hunting import config
 
 SWITCHES = {"eligibility": False, "auto_hide": False, "grade": False}
 

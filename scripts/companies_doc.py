@@ -1,5 +1,5 @@
 r"""Write docs/companies.md from settings.yaml (companies), so the list in the docs is always the list
-job-radar reads. Run it after you change a company:
+job-hunting reads. Run it after you change a company:
 
     .venv\Scripts\python scripts\companies_doc.py
 
@@ -14,7 +14,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "docs" / "companies.md"
-# how job-radar reads a careers link, by its address (it confirms the platform on the first read)
+# how job-hunting reads a careers link, by its address (it confirms the platform on the first read)
 PLATFORMS = [(r"greenhouse\.io", "Greenhouse, public API"), (r"lever\.co", "Lever, public API"),
              (r"ashbyhq\.com", "Ashby, public API"), (r"workable\.com", "Workable, public API"),
              (r"myworkdayjobs\.com", "Workday, through the 28,000-company feed"),
@@ -35,7 +35,7 @@ def render() -> str:
                      f"[{urlsplit(c['link']).netloc}]({c['link']}) | {read_as(c['link'])} | {c.get('note', '')} |" for c in companies)
     return f"""# Your companies
 
-The {len(companies)} companies whose own career sites job-radar reads: only companies that hire in
+The {len(companies)} companies whose own career sites job-hunting reads: only companies that hire in
 Egypt, or remote-first ones that hire worldwide, each through its jobs page filtered to Egypt where the site has a filter.
 Only their jobs in Egypt are kept; a company marked (+ remote) also keeps its remote jobs open to someone in Egypt
 (worldwide, anywhere, EMEA, MENA). Jobs at these companies are starred in your email, from any source. A site

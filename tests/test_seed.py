@@ -1,6 +1,6 @@
 """seed: what it reads out of Neon (the free plan counts every byte read out)."""
 
-from job_radar import seed
+from job_hunting import seed
 
 
 class FakeNeon:

@@ -1,20 +1,20 @@
 # Run policy
 
-How job-radar is run, by whom, and the rules that keep every run the same. Design:
+How job-hunting is run, by whom, and the rules that keep every run the same. Design:
 [specs/2026-11-22-haiku-runbook-design.md](superpowers/specs/2026-11-22-haiku-runbook-design.md).
 
 ## Who runs what
 
 | What | Who | When |
 |---|---|---|
-| The daily collect, grade, tailor, emails, publish (`dags/job_radar.py`) | Airflow | 12:00 Cairo, on its own |
+| The daily collect, grade, tailor, emails, publish (`dags/job_hunting.py`) | Airflow | 12:00 Cairo, on its own |
 | Flagging emails that need Omar (task, assessment, interview, offer) by plain rules, `output/reviews/inbox-<day>.md` (step `review_inbox`, after `collect_inbox`) | Airflow | in the daily run |
 | Checking, starting and watching a run; reading the inbox flags (`radar inbox`, read-only, overdue first); review; tailor one job; adding jobs found by hand; the apply preview | a Claude Code session on **Haiku 5.5** with skill `radar-haiku` | when Omar asks, or `bash scripts/haiku_run.sh` |
-| The whole run day: ETA, failures, mail, the tracker sheet, contacts, the Duet message (`.claude/skills/job-radar/references/daily.md`) | a Claude Code session on a larger model, with the `job-radar` skill | when Omar says "run the radar" |
-| Repairing a source, new code, a failure the runbook cannot explain | a Claude Code session on a larger model, with the `job-radar` skill | when `radar` says `tell Omar` |
+| The whole run day: ETA, failures, mail, the tracker sheet, contacts, the Duet message (`.claude/skills/job-hunting/references/daily.md`) | a Claude Code session on a larger model, with the `job-hunting` skill | when Omar says "run the radar" |
+| Repairing a source, new code, a failure the runbook cannot explain | a Claude Code session on a larger model, with the `job-hunting` skill | when `radar` says `tell Omar` |
 | Logins, CAPTCHAs, the apply and outreach switches in `settings.yaml`, answers in `apply-answers.yaml`, Task Scheduler, merge to `main` | Omar | himself |
 
-Haiku is the operator because the subscription has a usage limit: the judgment lives in `job_radar/radar.py`
+Haiku is the operator because the subscription has a usage limit: the judgment lives in `job_hunting/radar.py`
 (tested), so the session only runs a command and follows its `NEXT` line.
 
 ## End to end run
@@ -29,7 +29,7 @@ switches.
 
 ## Models inside the pipeline
 
-Unchanged by this policy (API spend, not subscription use): free models first (`job_radar/llm.py`), then Claude
+Unchanged by this policy (API spend, not subscription use): free models first (`job_hunting/llm.py`), then Claude
 (`settings.yaml` `claude.model`); eligibility uses Haiku.
 
 ## Stop rules

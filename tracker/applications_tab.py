@@ -7,9 +7,9 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from job_radar.applications import application_stages, due_now, follow_up_answers, funnel_counts
-from job_radar.config import OUTPUT
-from job_radar.db import connect
+from job_hunting.applications import application_stages, due_now, follow_up_answers, funnel_counts
+from job_hunting.config import OUTPUT
+from job_hunting.db import connect
 
 GHOSTED_DAYS = 30  # applied this many days ago and no answer since (an interview, a rejection or an offer): ghosted
 

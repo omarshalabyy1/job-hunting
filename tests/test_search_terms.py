@@ -2,7 +2,7 @@
 subject is only "<role> - <company>"): the 2026-11-13 full-text scan found an IBM coding assessment, a TP interview
 invitation, a Valeo HackerRank exam and Workable confirmations the subject words missed."""
 
-from job_radar import applications
+from job_hunting import applications
 
 
 def test_the_search_takes_assessments_exams_screenings_and_invitations():

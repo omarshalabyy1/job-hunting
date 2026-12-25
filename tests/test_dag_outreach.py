@@ -1,4 +1,4 @@
-r"""The outreach DAGs (dags/job_radar_outreach.py) and the two steps they run, without Airflow: the DAG file imports Airflow, so it is
+r"""The outreach DAGs (dags/job_hunting_outreach.py) and the two steps they run, without Airflow: the DAG file imports Airflow, so it is
 run here against stand-ins that record what it builds. Run on the laptop:
 .venv\Scripts\python -m pytest tests/test_dag_outreach.py
 """
@@ -12,10 +12,10 @@ import psycopg
 import pytest
 import yaml
 
-from job_radar import __main__ as main_module, db, outreach_send, runlog, steps
+from job_hunting import __main__ as main_module, db, outreach_send, runlog, steps
 
 ROOT = Path(__file__).resolve().parent.parent
-DAG_FILE = ROOT / "dags" / "job_radar_outreach.py"
+DAG_FILE = ROOT / "dags" / "job_hunting_outreach.py"
 SETTINGS = yaml.safe_load((ROOT / "settings.yaml").read_text(encoding="utf-8"))
 
 
@@ -52,7 +52,7 @@ def load_dag(monkeypatch, tmp_path, enabled, mode="dry_run"):
     fakes["pendulum"].datetime = lambda *a, **k: ("start", a, k)
     for name, module in fakes.items():
         monkeypatch.setitem(sys.modules, name, module)
-    monkeypatch.setenv("JOB_RADAR_ROOT", str(tmp_path))
+    monkeypatch.setenv("JOB_HUNTING_ROOT", str(tmp_path))
     spec = importlib.util.spec_from_file_location("outreach_dag_under_test", DAG_FILE)
     spec.loader.exec_module(importlib.util.module_from_spec(spec))
     return dags, ops
@@ -60,10 +60,10 @@ def load_dag(monkeypatch, tmp_path, enabled, mode="dry_run"):
 
 def test_two_dags_run_the_sender_every_5_minutes_and_the_reply_reader_hourly(monkeypatch, tmp_path):
     dags, ops = load_dag(monkeypatch, tmp_path, enabled=True)
-    assert set(dags) == {"job_radar_outreach", "job_radar_outreach_replies"}
-    assert dags["job_radar_outreach"]["schedule"] == "*/5 * * * *"
-    assert dags["job_radar_outreach_replies"]["schedule"].endswith("* * * *") and dags["job_radar_outreach_replies"]["schedule"].split()[0].isdigit()
-    assert [(d, t) for d, t, _ in ops] == [("job_radar_outreach", "outreach_send"), ("job_radar_outreach_replies", "outreach_replies")]
+    assert set(dags) == {"job_hunting_outreach", "job_hunting_outreach_replies"}
+    assert dags["job_hunting_outreach"]["schedule"] == "*/5 * * * *"
+    assert dags["job_hunting_outreach_replies"]["schedule"].endswith("* * * *") and dags["job_hunting_outreach_replies"]["schedule"].split()[0].isdigit()
+    assert [(d, t) for d, t, _ in ops] == [("job_hunting_outreach", "outreach_send"), ("job_hunting_outreach_replies", "outreach_replies")]
 
 
 def test_ticks_never_overlap_pile_up_or_retry(monkeypatch, tmp_path):
@@ -77,20 +77,20 @@ def test_ticks_never_overlap_pile_up_or_retry(monkeypatch, tmp_path):
         assert "outlets" not in kwargs and kwargs.get("retries", 0) == 0 and kwargs.get("trigger_rule") is None
 
 
-def test_the_tasks_run_the_two_steps_in_the_job_radar_environment(monkeypatch, tmp_path):
+def test_the_tasks_run_the_two_steps_in_the_job_hunting_environment(monkeypatch, tmp_path):
     _, ops = load_dag(monkeypatch, tmp_path, enabled=True)
     commands = {t: k["bash_command"] for _, t, k in ops}
-    assert "/opt/job-radar-venv/bin/python -m job_radar outreach_send" in commands["outreach_send"]
-    assert "/opt/job-radar-venv/bin/python -m job_radar outreach_replies" in commands["outreach_replies"]
-    assert all(k["cwd"] == "/opt/job-radar" for _, _, k in ops)
+    assert "/opt/job-hunting-venv/bin/python -m job_hunting outreach_send" in commands["outreach_send"]
+    assert "/opt/job-hunting-venv/bin/python -m job_hunting outreach_replies" in commands["outreach_replies"]
+    assert all(k["cwd"] == "/opt/job-hunting" for _, _, k in ops)
 
 
 def test_the_sender_task_skips_when_the_stop_file_is_there_without_starting_python(monkeypatch, tmp_path):
     _, ops = load_dag(monkeypatch, tmp_path, enabled=True)
     command = {t: k["bash_command"] for _, t, k in ops}["outreach_send"]
-    guard, run = command.split("/opt/job-radar-venv/bin/python")[0], command
-    assert "/opt/job-radar/output/outreach.stop" in guard and "exit 99" in guard      # exit 99 is BashOperator's skip code
-    assert command.index("exit 99") < command.index("-m job_radar")
+    guard, run = command.split("/opt/job-hunting-venv/bin/python")[0], command
+    assert "/opt/job-hunting/output/outreach.stop" in guard and "exit 99" in guard      # exit 99 is BashOperator's skip code
+    assert command.index("exit 99") < command.index("-m job_hunting")
 
 
 def test_the_reply_reader_is_not_stopped_by_the_stop_file(monkeypatch, tmp_path):
@@ -103,7 +103,7 @@ def test_with_outreach_off_both_tasks_skip_at_once_and_never_start_python(monkey
     _, ops = load_dag(monkeypatch, tmp_path, enabled=False)
     for _, _, kwargs in ops:
         command = kwargs["bash_command"]
-        assert "exit 99" in command and "python" not in command and "job_radar" not in command.replace("outreach.enabled", "")
+        assert "exit 99" in command and "python" not in command and "job_hunting" not in command.replace("outreach.enabled", "")
 
 
 @pytest.mark.parametrize("mode", ["dry_run", "live"])

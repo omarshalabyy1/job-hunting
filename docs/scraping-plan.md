@@ -1,6 +1,6 @@
 # Scraping plan
 
-How job-radar reads each source, and why that way. Measured on 2026-10-05; re-measure when a source
+How job-hunting reads each source, and why that way. Measured on 2026-10-05; re-measure when a source
 breaks (a refusal, a falling count, empty fields), because these facts belong to the sites and change.
 
 ## The same for every source
@@ -15,7 +15,7 @@ breaks (a refusal, a falling count, empty fields), because these facts belong to
 - **Checks:** each task logs `<source>: N postings, M new`; dedup by link (raw) and by normalized
   title and company (core); a source that fails is a warning, not a failed run.
 - **Limits first, to avoid bans:** one request a second per site, a 429 held for its Retry-After, a
-  403 after the real-Chrome retry held 6 hours (`job_radar/sources/base.py`, `fetch()` and `request()`).
+  403 after the real-Chrome retry held 6 hours (`job_hunting/sources/base.py`, `fetch()` and `request()`).
 - **Ladder when a site refuses:** plain `requests`, then `curl_cffi` with a real Chrome handshake,
   then a headless browser (Playwright), then your saved session (`scripts/open_blocked.py`). Never a
   CAPTCHA solved by the code, never a password typed by it. LinkedIn is never opened.

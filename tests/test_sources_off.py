@@ -1,6 +1,6 @@
 """Sources switched off in settings.yaml are not read: `sources_off` in every collect (a site that refuses every client),
 `sources_off_github` on GitHub Actions only (a site that answers the laptop but refuses GitHub's servers)."""
-from job_radar import steps
+from job_hunting import steps
 
 
 def run(monkeypatch, github: bool) -> tuple[list[str], list[str]]:

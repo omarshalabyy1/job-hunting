@@ -5,13 +5,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / ".claude" / "skills"
-RADAR = sorted((SKILLS / "job-radar").rglob("*.md")) + [SKILLS / "radar-haiku" / "SKILL.md"]
-COMMANDS = set(re.findall(r'cmd == "(\w+)"', (ROOT / "job_radar" / "radar.py").read_text(encoding="utf-8")))
+RADAR = sorted((SKILLS / "job-hunting").rglob("*.md")) + [SKILLS / "radar-haiku" / "SKILL.md"]
+COMMANDS = set(re.findall(r'cmd == "(\w+)"', (ROOT / "job_hunting" / "radar.py").read_text(encoding="utf-8")))
 
 
 def named(text: str) -> set[str]:
-    """The radar commands a skill tells its reader to run: `radar eta`, `R eta`, `... job_radar.radar eta`."""
-    return set(re.findall(r"`(?:R|radar|\S+ -m job_radar\.radar) (\w+)[^`]*`", text))
+    """The radar commands a skill tells its reader to run: `radar eta`, `R eta`, `... job_hunting.radar eta`."""
+    return set(re.findall(r"`(?:R|radar|\S+ -m job_hunting\.radar) (\w+)[^`]*`", text))
 
 
 def test_every_command_a_skill_names_exists():

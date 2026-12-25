@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from job_radar import config, digest, eligibility, runlog, steps
+from job_hunting import config, digest, eligibility, runlog, steps
 
 
 @pytest.mark.parametrize("where", [

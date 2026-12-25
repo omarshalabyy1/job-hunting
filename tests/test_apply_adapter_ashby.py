@@ -9,9 +9,9 @@ import pytest
 from apply_form_helpers import browser, page  # noqa: F401  (fixtures)
 from apply_page import clicks, count_clicks_on, fast_waits, fixture_html, job, labels, resolver, uploaded, value_of  # noqa: F401
 
-from job_radar.apply import queue
-from job_radar.apply.adapters import ashby
-from job_radar.apply.adapters.base import Field, Receipt
+from job_hunting.apply import queue
+from job_hunting.apply.adapters import ashby
+from job_hunting.apply.adapters.base import Field, Receipt
 
 SUBMIT = "button.ashby-application-form-submit-button"
 THNDR = "https://jobs.ashbyhq.com/thndr/706a3396-c21e-4803-8648-f6e590e41b08/application"

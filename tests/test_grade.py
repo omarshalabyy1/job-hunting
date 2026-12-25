@@ -11,8 +11,8 @@ import psycopg
 import pytest
 from dotenv import load_dotenv
 
-from job_radar import claude, db, grade
-from job_radar.config import AI_PLACES, WORK_DAYS
+from job_hunting import claude, db, grade
+from job_hunting.config import AI_PLACES, WORK_DAYS
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
@@ -256,7 +256,7 @@ from collections import Counter  # noqa: E402
 
 import requests  # noqa: E402
 
-from job_radar import llm  # noqa: E402
+from job_hunting import llm  # noqa: E402
 
 GOOD = grade.Grade(score=7, cv="Data Analyst", reason="ok", restriction="", years_required=0, apply_by="").model_dump_json()
 KEYS = ("GROQ_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY", "OPENROUTER_API_KEY")

@@ -2,7 +2,7 @@
 unreviewed for a Claude pass. Run: .venv\\Scripts\\python -m pytest tests/test_review_inbox.py"""
 from datetime import date
 
-from job_radar import review_inbox as r
+from job_hunting import review_inbox as r
 
 RECEIVED = date(2026, 11, 17)
 

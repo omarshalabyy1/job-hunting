@@ -1,9 +1,9 @@
-"""job_radar/apply/answers.py: a form question gets an answer only from the approved entries, never from a guess."""
+"""job_hunting/apply/answers.py: a form question gets an answer only from the approved entries, never from a guess."""
 import psycopg
 import pytest
 
-from job_radar import db
-from job_radar.apply import answers
+from job_hunting import db
+from job_hunting.apply import answers
 
 ENTRIES = [
     {"match": ["notice period", "when can you start"], "answer": "Two weeks"},

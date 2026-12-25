@@ -14,8 +14,8 @@ sys.path.insert(0, str(ROOT))
 from dotenv import load_dotenv  # noqa: E402
 
 load_dotenv(ROOT / ".env")
-from job_radar.config import OUTPUT  # noqa: E402
-from job_radar.db import connect  # noqa: E402
+from job_hunting.config import OUTPUT  # noqa: E402
+from job_hunting.db import connect  # noqa: E402
 
 GROUPS = {
     "Egypt boards": {"wuzzuf", "tanqeeb"},

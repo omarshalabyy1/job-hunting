@@ -5,7 +5,7 @@ r"""The collect DAG's shape, without Airflow (its file imports Airflow, so its s
 import ast
 from pathlib import Path
 
-DAG = Path(__file__).resolve().parent.parent / "dags" / "job_radar.py"
+DAG = Path(__file__).resolve().parent.parent / "dags" / "job_hunting.py"
 
 
 def test_a_run_is_red_when_schema_or_an_extract_did_not_succeed():
@@ -48,7 +48,7 @@ def test_the_dag_retries_schema_and_puts_every_extract_behind_it():
 
 def test_the_backup_keeps_the_newest_14_dumps_of_core_and_raw():
     source = DAG.read_text(encoding="utf-8")
-    assert 'BACKUPS, KEEP_BACKUPS = "/opt/job-radar/output/backups", 14' in source
+    assert 'BACKUPS, KEEP_BACKUPS = "/opt/job-hunting/output/backups", 14' in source
     assert "-n core -n raw -Fc" in source and "tail -n +{KEEP_BACKUPS + 1} | xargs -r rm --" in source
 
 

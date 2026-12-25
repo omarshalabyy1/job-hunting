@@ -1,5 +1,5 @@
 r"""Open the career sites that show a bot check in a real Chromium window, so you can get past them
-yourself; job-radar then reads them with your session. Run it on the laptop, not in Docker:
+yourself; job-hunting then reads them with your session. Run it on the laptop, not in Docker:
 
     .venv\Scripts\python scripts\open_blocked.py            # every site the runs marked blocked
     .venv\Scripts\python scripts\open_blocked.py <url> ...  # or these pages (a login you want kept)
@@ -26,9 +26,9 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 sys.path.insert(0, str(ROOT))
-from job_radar.config import OUTPUT  # noqa: E402
+from job_hunting.config import OUTPUT  # noqa: E402
 
-with psycopg.connect(host="127.0.0.1", port=5433, dbname="jobradar", user="jobradar",
+with psycopg.connect(host="127.0.0.1", port=5433, dbname="jobhunting", user="jobhunting",
                      password=os.environ["WAREHOUSE_PASSWORD"]) as conn:
     urls = sys.argv[1:] or [url for (url,) in conn.execute(
         "SELECT careers_url FROM core.company WHERE platform = 'blocked' ORDER BY company")]

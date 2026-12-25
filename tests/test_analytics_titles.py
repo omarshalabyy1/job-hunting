@@ -3,7 +3,7 @@ four of them by hand while the radar left them out as "no role"."""
 
 import pytest
 
-from job_radar.config import ROLE_LABEL, role_of
+from job_hunting.config import ROLE_LABEL, role_of
 
 YOURS = ["ETIC, Data & Analytics Senior Associate", "Data and Analytics Associate", "Data Systems Analyst",
          "Application Developer-Microsoft Analytics", "Enterprise Data Operations Sr Analyst",

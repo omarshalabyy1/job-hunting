@@ -1,7 +1,7 @@
 """An Apify run is given 600 s, and one that did not end SUCCEEDED says so in a WARNING. On 2026-11-14 the linkedin board's
 run was cut by Apify's 300 s default with 599 of its 749 items, and the step reported it like any finished run."""
 
-from job_radar.sources import apify
+from job_hunting.sources import apify
 
 
 class Reply:

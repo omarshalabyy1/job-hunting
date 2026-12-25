@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from job_radar import db, steps  # noqa: E402
+from job_hunting import db, steps  # noqa: E402
 
 # what a re-run must leave unchanged: every column but the surrogate keys and load times
 CHECKS = {

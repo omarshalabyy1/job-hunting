@@ -3,7 +3,7 @@
 have no application word in their subject and were never tracked."""
 from datetime import datetime, timezone
 
-from job_radar import applications, mail_inbox
+from job_hunting import applications, mail_inbox
 from test_steps import RolledBack, conn  # noqa: F401  (conn is the warehouse fixture)
 
 NOW = datetime.now(timezone.utc)
@@ -25,7 +25,7 @@ def test_every_stored_email_that_is_no_alert_and_no_tool_mail_is_read_spam_too(c
                  "Muchas gracias por aplicar. Access My Application (https://link.smartrecruiters.talan.com/c/" + "e" * 300 + ")")
     spam = mail(conn, 2, "Isidora <notifications@app.bamboohr.com>", "beehiiv | thank you for considering us", folder="Spam")
     alert = mail(conn, 3, "LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>", "data engineer: 12 new jobs")
-    tool = mail(conn, 4, "Omar <notifications@github.com>", "[omarshalabyy1/job-radar] Run failed")
+    tool = mail(conn, 4, "Omar <notifications@github.com>", "[omarshalabyy1/job-hunting] Run failed")
     digest = mail(conn, 5, "Indeed <alert@jobalert.indeed.com>", "Salesforce Business Analyst at Capgemini")
     found = applications.whole_mail(conn, set())
     assert {talan, spam} <= ids(found) and not {alert, tool, digest} & ids(found)

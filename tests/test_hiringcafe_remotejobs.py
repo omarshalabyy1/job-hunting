@@ -5,7 +5,7 @@ import re
 from datetime import date, timedelta
 from pathlib import Path
 
-from job_radar.sources import remote
+from job_hunting.sources import remote
 
 FIXTURES = Path(__file__).parent / "fixtures"
 TODAY, OLD = date.today().isoformat(), (date.today() - timedelta(days=20)).isoformat()

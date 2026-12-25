@@ -5,7 +5,7 @@ run found no new page and wrote 0 over the 3, so the week's history lost the day
 import psycopg
 import pytest
 
-from job_radar import db, steps
+from job_hunting import db, steps
 
 
 @pytest.fixture

@@ -1,6 +1,6 @@
 """What the Applied and Noise ticks do (Jobs and Today pages): one click sets a job's status and note in core.application."""
 
-from job_radar.applications import cairo_today
+from job_hunting.applications import cairo_today
 
 # the noise reasons, by button: the note says why you passed on it
 NOISE = {"closed": "applications closed", "senior": "too many years asked", "junior": "intern or too junior"}

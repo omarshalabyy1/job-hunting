@@ -1,7 +1,7 @@
 """A Wellfound job says "remote": true and has no location: it was stored as "Unknown location", out of reach, so the board gave 0 jobs of
 yours (audit 2026-11-10). A remote job with no place is a Remote job; one with a place keeps it."""
 
-from job_radar.sources import apify
+from job_hunting.sources import apify
 
 
 def test_a_remote_item_with_no_location_is_a_remote_posting():

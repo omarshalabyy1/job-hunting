@@ -1,5 +1,5 @@
 """A paragraph of an alert email is never a job title (job 917666: a 914-character key broke publish's check)."""
-from job_radar.sources.inbox import jobs_in_email
+from job_hunting.sources.inbox import jobs_in_email
 
 PARAGRAPH = "Data Engineer " + "who builds healthcare interoperability platforms for EHR data migration " * 6
 

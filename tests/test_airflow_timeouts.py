@@ -11,7 +11,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 COMPOSE = ROOT / "docker-compose.yml"
-DAG = ROOT / "dags" / "job_radar.py"
+DAG = ROOT / "dags" / "job_hunting.py"
 
 
 def test_a_task_waits_at_least_a_minute_for_airflows_own_server():
@@ -20,7 +20,7 @@ def test_a_task_waits_at_least_a_minute_for_airflows_own_server():
 
 
 def test_the_applications_tasks_get_ten_minutes():
-    block = DAG.read_text(encoding="utf-8").split('dag_id="job_radar_applications"')[1].split('step("track_applications")')[0]
+    block = DAG.read_text(encoding="utf-8").split('dag_id="job_hunting_applications"')[1].split('step("track_applications")')[0]
     assert int(re.search(r'execution_timeout": timedelta\(seconds=(\d+)\)', block).group(1)) >= 600
 
 

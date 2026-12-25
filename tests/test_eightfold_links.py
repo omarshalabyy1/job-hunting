@@ -4,8 +4,8 @@ Ericsson's API lists 12 Egypt jobs)."""
 
 import pytest
 
-from job_radar.config import SETTINGS
-from job_radar.sources import companies
+from job_hunting.config import SETTINGS
+from job_hunting.sources import companies
 
 LINKS = {c["name"]: c["link"] for c in SETTINGS["companies"]}
 

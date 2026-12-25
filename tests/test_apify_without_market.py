@@ -1,6 +1,6 @@
 """The Apify boards (LinkedIn, Indeed, Glassdoor ...) bring your own jobs too, so they are read whether or not the website's
 market collection is on: features.market used to switch the whole step off (found 2026-11-14, before turning market off)."""
-from job_radar import steps
+from job_hunting import steps
 from tests.test_steps import RolledBack, conn  # noqa: F401  (the rolled-back warehouse connection)
 
 

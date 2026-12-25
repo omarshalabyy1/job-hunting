@@ -1,11 +1,11 @@
 """check_applications: links each application email to the job you applied to by its company and title, moves that job's
-status up from it, and changes nothing on a second run (job_radar/check_applications.py)."""
+status up from it, and changes nothing on a second run (job_hunting/check_applications.py)."""
 
 import psycopg
 import pytest
 
-from job_radar import db
-from job_radar.check_applications import check_applications
+from job_hunting import db
+from job_hunting.check_applications import check_applications
 
 
 @pytest.fixture

@@ -19,7 +19,7 @@ Logins, 2FA and CAPTCHAs are Omar's: stop that board and send ntfy; never type a
 | | |
 |---|---|
 | Job | Fills and submits applications under the guardrails, one job at a time. |
-| Reads | `core.apply_attempt`, `core.apply_question`, `settings.yaml` `apply:` block, `job_radar/apply/` (queue, answers, runner, adapters), the tailored PDFs |
+| Reads | `core.apply_attempt`, `core.apply_question`, `settings.yaml` `apply:` block, `job_hunting/apply/` (queue, answers, runner, adapters), the tailored PDFs |
 | Writes | Rows in `core.apply_attempt` with proof (screenshot path, the exact answers, the confirmation text); parked questions in `core.apply_question`. |
 | Success signal | A `submitted` row has the page receipt AND, within 24 h, a matching confirmation email; otherwise `unconfirmed` and an alert. |
 | Needs Omar | Answers outside the approved file (parked); every board's first live day; raising a cap; flipping `apply.mode` to `live`. |

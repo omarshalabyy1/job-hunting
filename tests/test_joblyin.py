@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from job_radar import steps
-from job_radar.sources import egypt
+from job_hunting import steps
+from job_hunting.sources import egypt
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

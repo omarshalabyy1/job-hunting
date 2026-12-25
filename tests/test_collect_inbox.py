@@ -1,12 +1,12 @@
-"""collect_inbox: the daily run stores the last 14 days of every mailbox in core.mail (job_radar.mail_inbox.collect), so
+"""collect_inbox: the daily run stores the last 14 days of every mailbox in core.mail (job_hunting.mail_inbox.collect), so
 the tracker's Inbox is never days behind."""
 
 from pathlib import Path
 
-from job_radar import __main__ as main_module
-from job_radar import mail_inbox, steps
+from job_hunting import __main__ as main_module
+from job_hunting import mail_inbox, steps
 
-DAG = Path(__file__).resolve().parent.parent / "dags" / "job_radar.py"
+DAG = Path(__file__).resolve().parent.parent / "dags" / "job_hunting.py"
 
 
 def test_collect_inbox_is_a_step_that_runs_the_inbox_collect(monkeypatch):

@@ -7,7 +7,7 @@ from datetime import date
 
 import pytest
 
-from job_radar.applications import classify, find_job
+from job_hunting.applications import classify, find_job
 
 ME = "alex@example.com"
 LINKEDIN = "LinkedIn <jobs-noreply@linkedin.com>"
@@ -88,7 +88,7 @@ def test_find_job_keeps_a_companys_roles_with_different_notes_apart():
 def test_switched_off_the_mailbox_is_not_touched(monkeypatch, capsys):
     import imaplib
 
-    from job_radar import applications
+    from job_hunting import applications
 
     def no_mailbox(*args):
         raise AssertionError("the mailbox was opened")
@@ -106,8 +106,8 @@ from datetime import datetime, time, timedelta, timezone  # noqa: E402
 from types import SimpleNamespace  # noqa: E402
 
 import anthropic  # noqa: E402
-from job_radar import applications  # noqa: E402
-from job_radar.applications import FollowUp, Prep, Question, Story, application_stages, channel, due_follow_ups, funnel_counts  # noqa: E402
+from job_hunting import applications  # noqa: E402
+from job_hunting.applications import FollowUp, Prep, Question, Story, application_stages, channel, due_follow_ups, funnel_counts  # noqa: E402
 
 TODAY = date(2026, 10, 20)
 
@@ -387,7 +387,7 @@ from pathlib import Path  # noqa: E402
 import psycopg  # noqa: E402
 from dotenv import load_dotenv  # noqa: E402
 
-from job_radar import db, steps  # noqa: E402
+from job_hunting import db, steps  # noqa: E402
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 

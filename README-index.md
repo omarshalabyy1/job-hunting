@@ -1,6 +1,6 @@
 # Grok Bot and agent-team notes: index and cross-reference
 
-Twelve condensed notes, written 2026-11-08 from pasted articles. The decision document built from them lives in the job-radar repo: `docs/superpowers/specs/2026-11-08-bot-team-design.md` (branch `docs/bot-team-design`, not committed).
+Twelve condensed notes, written 2026-11-08 from pasted articles. The decision document built from them lives in the job-hunting repo: `docs/superpowers/specs/2026-11-08-bot-team-design.md` (branch `docs/bot-team-design`, not committed).
 
 ## The notes
 
@@ -45,4 +45,4 @@ Pasted twice, saved once: the Opus 10-step tutorial and the engineering-team bui
 
 ## Verification status
 
-See the "What was verified" table in the job-radar spec. Short version: product existence, launch date, the Musk post and the Cursor deal are confirmed by secondary sources; limits, pricing, data flow to the model provider, and every productivity or income number are not.
+See the "What was verified" table in the job-hunting spec. Short version: product existence, launch date, the Musk post and the Cursor deal are confirmed by secondary sources; limits, pricing, data flow to the model provider, and every productivity or income number are not.

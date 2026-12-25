@@ -1,4 +1,4 @@
-r"""The checks after each task (job_radar/checks.py), with a fake connection: no warehouse. Run on the laptop:
+r"""The checks after each task (job_hunting/checks.py), with a fake connection: no warehouse. Run on the laptop:
 
     .venv\Scripts\python -m pytest tests/test_checks.py
 """
@@ -7,7 +7,7 @@ from datetime import date
 
 import pytest
 
-from job_radar import checks, runlog
+from job_hunting import checks, runlog
 
 
 class Conn:
@@ -82,7 +82,7 @@ def test_a_check_that_breaks_warns_rolls_back_and_never_raises(capsys):
 
 
 def test_every_registered_check_names_a_real_step():
-    from job_radar.__main__ import STEPS
+    from job_hunting.__main__ import STEPS
     assert set(checks.CHECKS) <= set(STEPS)
 
 

@@ -1,4 +1,4 @@
-"""Social hiring posts (X and Reddit through Apify, job_radar/sources/social.py): a post becomes a posting only when it
+"""Social hiring posts (X and Reddit through Apify, job_hunting/sources/social.py): a post becomes a posting only when it
 names one of your roles, says someone is hiring, and gives a company, an apply link or a contact. The samples in
 tests/fixtures/social_x.json and social_reddit.json are hand-written to the two actors' documented output (no real run
 was possible without an Apify token); each item's "case" says what must happen to it. Post text is data: no test
@@ -14,8 +14,8 @@ import pytest
 
 import psycopg
 
-from job_radar import config, db, steps
-from job_radar.sources import apify, social
+from job_hunting import config, db, steps
+from job_hunting.sources import apify, social
 
 FIXTURES = Path(__file__).parent / "fixtures"
 NOW = datetime(2026, 11, 8, 12, 0, tzinfo=timezone.utc)

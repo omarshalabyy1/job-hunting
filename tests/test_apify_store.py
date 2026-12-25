@@ -2,7 +2,7 @@
 import pytest
 
 
-from job_radar.sources import apify, social
+from job_hunting.sources import apify, social
 from test_social import NOW, fake_run, items, settings
 
 

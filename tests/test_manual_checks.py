@@ -1,7 +1,7 @@
 """The two checks of a job by hand that the radar does itself: is its page still open, and can it be taken from Egypt."""
 from test_steps import RolledBack, add_job, conn  # noqa: F401  (the warehouse fixture, rolled back)
 
-from job_radar import eligibility, steps
+from job_hunting import eligibility, steps
 
 LONG = "Build pipelines in Spark, Airflow and SQL. " * 10
 

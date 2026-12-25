@@ -1,5 +1,5 @@
 """Jobs Claude scraped by hand for one site are stored like any source's postings, once each."""
-from job_radar import manual_jobs
+from job_hunting import manual_jobs
 from test_steps import RolledBack, conn  # noqa: F401  (conn is the warehouse fixture; steps.load commits, RolledBack keeps it out of the test database)
 
 JOBS = [

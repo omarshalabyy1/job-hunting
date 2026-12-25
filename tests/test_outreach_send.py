@@ -1,4 +1,4 @@
-"""job_radar/outreach_send.py: the outreach sender, dry run first (docs/superpowers/plans/2026-11-08-auto-apply.md, "Outreach sender").
+"""job_hunting/outreach_send.py: the outreach sender, dry run first (docs/superpowers/plans/2026-11-08-auto-apply.md, "Outreach sender").
 One test per guard of that table. Nothing here reaches a mail server: smtplib.SMTP_SSL is replaced by a tripwire in every test, and the
 few tests that need the live path give it a fake. No test prints or asserts on a real address or password."""
 
@@ -12,8 +12,8 @@ from zoneinfo import ZoneInfo
 import psycopg
 import pytest
 
-from job_radar import config, db, outreach as drafts, outreach_send
-from job_radar.tailor import slug
+from job_hunting import config, db, outreach as drafts, outreach_send
+from job_hunting.tailor import slug
 
 CAIRO = ZoneInfo("Africa/Cairo")
 NOW = datetime(2026, 11, 11, 10, 0, tzinfo=timezone.utc)  # a Wednesday, 12:00 in Cairo

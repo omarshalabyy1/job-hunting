@@ -3,7 +3,7 @@ warning (changed), not a quiet day - a quiet day still lists older jobs, all sto
 import re
 from pathlib import Path
 
-from job_radar.sources import remote
+from job_hunting.sources import remote
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

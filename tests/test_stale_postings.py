@@ -1,6 +1,6 @@
 """A job whose posting date is older than KEEP_DAYS is not a new job even when the radar saw it for the first time today:
 company boards list every open role with its original date (Canonical's was 2021). Your status keeps a job."""
-from job_radar import config, steps
+from job_hunting import config, steps
 from test_steps import RolledBack, add_job, conn  # noqa: F401  (conn is the warehouse fixture)
 
 

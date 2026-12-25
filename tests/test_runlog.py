@@ -11,7 +11,7 @@ import anthropic
 import pytest
 from anthropic.resources.messages import Messages
 
-from job_radar import runlog
+from job_hunting import runlog
 
 
 def usage(i=0, o=0, w=0, r=0):
@@ -172,7 +172,7 @@ def test_transforms_whole_counts_line_is_kept():
 def test_a_missing_log_table_is_given_up_at_once_without_an_alert(monkeypatch):
     """The first schema step of an empty warehouse (a GitHub runner) has no core.step_run yet: no waiting, no email."""
     import psycopg
-    from job_radar import runlog
+    from job_hunting import runlog
 
     def no_table(row):
         raise psycopg.errors.UndefinedTable("core.step_run")

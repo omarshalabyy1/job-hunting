@@ -2,8 +2,8 @@
 
 import streamlit as st
 
-from job_radar.config import FEATURES
-from job_radar.db import connect
+from job_hunting.config import FEATURES
+from job_hunting.db import connect
 from tracker.common import (HIDDEN_JOBS, HIDES, STATUSES, filtered, load_jobs, nothing_matches, numbers, plural, query,
                             save_edits, table_key)
 from tracker.decide import apply_decisions

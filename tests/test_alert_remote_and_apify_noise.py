@@ -4,9 +4,9 @@ import re
 
 import pytest
 
-from job_radar.config import in_reach, place_of, role_of
-from job_radar.sources import apify
-from job_radar.sources.inbox import REMOTE_BOARDS, jobs_in_email
+from job_hunting.config import in_reach, place_of, role_of
+from job_hunting.sources import apify
+from job_hunting.sources.inbox import REMOTE_BOARDS, jobs_in_email
 from test_social import fake_run, settings
 
 

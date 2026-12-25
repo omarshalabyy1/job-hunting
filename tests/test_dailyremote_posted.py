@@ -1,5 +1,5 @@
 """DailyRemote gives its posting time in an attribute (data-posted), with "mins" among its wordings."""
-from job_radar.sources import remote
+from job_hunting.sources import remote
 
 
 class Page:

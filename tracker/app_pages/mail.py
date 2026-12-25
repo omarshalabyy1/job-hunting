@@ -3,15 +3,15 @@
 import pandas as pd
 import streamlit as st
 
-from job_radar.db import connect
-from job_radar.mail_inbox import set_done
+from job_hunting.db import connect
+from job_hunting.mail_inbox import set_done
 from tracker.common import query
 
 st.title("Inbox", icon=":material/inbox:")
 mail = query("SELECT mailbox, message_id, folder, received_at, sender, subject, body, action, urgency, due, reviewed_at, done, topic"
              " FROM core.mail ORDER BY received_at DESC")
 if mail.empty:
-    st.info("No email stored yet: `python -m job_radar.mail_inbox collect` reads the last 14 days of every folder.", icon=":material/inbox:")
+    st.info("No email stored yet: `python -m job_hunting.mail_inbox collect` reads the last 14 days of every folder.", icon=":material/inbox:")
     st.stop()
 open_ = mail["action"].notna() & ~mail["done"] & mail["reviewed_at"].notna()
 todo = open_ & (mail["topic"] == "job")  # a job, interview or assessment; tools, code and rides are under Other

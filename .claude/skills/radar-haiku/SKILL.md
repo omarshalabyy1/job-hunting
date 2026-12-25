@@ -1,6 +1,6 @@
 ---
 name: radar-haiku
-description: Run Omar's job-radar step by step with one command per task, built so a small model (Haiku) does it without errors. Use when Omar says "radar haiku", "/radar-haiku", "run the radar on haiku", "status of the radar", "add these jobs I found", or when a Haiku session is asked to run, check, review, tailor or apply-check job-radar.
+description: Run Omar's job-hunting step by step with one command per task, built so a small model (Haiku) does it without errors. Use when Omar says "radar haiku", "/radar-haiku", "run the radar on haiku", "status of the radar", "add these jobs I found", or when a Haiku session is asked to run, check, review, tailor or apply-check job-hunting.
 ---
 
 # radar-haiku
@@ -15,7 +15,7 @@ a tell-Omar summary). A `warn` step is not a failure. Omar is needed only for lo
 
 ## The loop
 
-1. Run the command Omar asked for (table below) from the repo root `C:\Users\DELL\GitHub\job-radar`.
+1. Run the command Omar asked for (table below) from the repo root `C:\Users\DELL\GitHub\job-hunting`.
 2. Read the last two lines: `RESULT:` and `NEXT:`.
 3. `RESULT: PASS` and `NEXT:` is a command: run that command, go to 2.
 4. `NEXT: tell Omar: ...`, `RESULT: FAIL` or `RESULT: STOP`: stop. Tell Omar the NEXT sentence and the lines above it, word for word.
@@ -24,16 +24,16 @@ Copy every command exactly as written, with `.venv/Scripts/python`: it works in 
 
 | Omar says | Command |
 |---|---|
-| "status", "did it run?" | `.venv/Scripts/python -m job_radar.radar status` |
-| "run the radar" | `.venv/Scripts/python -m job_radar.radar run` |
-| (NEXT says wait) | `.venv/Scripts/python -m job_radar.radar wait` |
-| "eta?", "when is it done?" | `.venv/Scripts/python -m job_radar.radar eta` |
-| "new jobs from the run", "what goes in the sheet?" | `.venv/Scripts/python -m job_radar.radar new` |
-| "new matches", "review" | `.venv/Scripts/python -m job_radar.radar review` |
-| "tailor job 123" | `.venv/Scripts/python -m job_radar.radar tailor 123` |
-| "add these jobs" | `.venv/Scripts/python -m job_radar.radar add <site> <file.json>` (recipe below) |
-| "can it apply?", "apply queue" | `.venv/Scripts/python -m job_radar.radar apply` |
-| "my inbox", "what needs me?" | `.venv/Scripts/python -m job_radar.radar inbox` |
+| "status", "did it run?" | `.venv/Scripts/python -m job_hunting.radar status` |
+| "run the radar" | `.venv/Scripts/python -m job_hunting.radar run` |
+| (NEXT says wait) | `.venv/Scripts/python -m job_hunting.radar wait` |
+| "eta?", "when is it done?" | `.venv/Scripts/python -m job_hunting.radar eta` |
+| "new jobs from the run", "what goes in the sheet?" | `.venv/Scripts/python -m job_hunting.radar new` |
+| "new matches", "review" | `.venv/Scripts/python -m job_hunting.radar review` |
+| "tailor job 123" | `.venv/Scripts/python -m job_hunting.radar tailor 123` |
+| "add these jobs" | `.venv/Scripts/python -m job_hunting.radar add <site> <file.json>` (recipe below) |
+| "can it apply?", "apply queue" | `.venv/Scripts/python -m job_hunting.radar apply` |
+| "my inbox", "what needs me?" | `.venv/Scripts/python -m job_hunting.radar inbox` |
 
 ## Never
 
@@ -48,5 +48,5 @@ Copy every command exactly as written, with `.venv/Scripts/python`: it works in 
 2. Write them to a JSON file in the scratchpad: a list of objects with exactly these keys
    (`title` and `job_url` required, the rest optional or left out):
    `title, job_url, company, location, date_posted, description, searched_for`.
-3. Run `.venv/Scripts/python -m job_radar.radar add <site> <file.json>` (`<site>`: the board's short name, like `wuzzuf`).
+3. Run `.venv/Scripts/python -m job_hunting.radar add <site> <file.json>` (`<site>`: the board's short name, like `wuzzuf`).
 4. On FAIL it names the bad posting: fix that posting from the page, run add again.

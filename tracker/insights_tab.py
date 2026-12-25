@@ -4,8 +4,8 @@ how old the posting was when you applied. It changes no ranking: too little data
 import pandas as pd
 import streamlit as st
 
-from job_radar.applications import OUTCOMES, job_outcomes
-from job_radar.db import connect
+from job_hunting.applications import OUTCOMES, job_outcomes
+from job_hunting.db import connect
 from tracker.applications_tab import GHOSTED_DAYS
 
 SMALL = 10  # a group with fewer applications than this is not reliable

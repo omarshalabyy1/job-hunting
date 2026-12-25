@@ -10,9 +10,9 @@ import pytest
 from apply_form_helpers import browser, page  # noqa: F401  (fixtures)
 from apply_page import clicks, count_clicks_on, fast_waits, fixture_html, job, labels, resolver, uploaded, value_of  # noqa: F401
 
-from job_radar.apply import queue
-from job_radar.apply.adapters import recruitee
-from job_radar.apply.adapters.base import Field, Receipt
+from job_hunting.apply import queue
+from job_hunting.apply.adapters import recruitee
+from job_hunting.apply.adapters.base import Field, Receipt
 
 SUBMIT = '[data-testid="submit-application-form-button"]'
 FORM_URL = "https://synapseanalytics.recruitee.com/o/senior-forward-deployed-engineer/c/new"

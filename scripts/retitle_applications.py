@@ -3,9 +3,9 @@ full, and what the email itself says is filled in. Then check_applications can a
 
     python scripts/retitle_applications.py          # reads Gmail (read-only) for a body core.mail no longer holds
 """
-from job_radar.applications import BODY_CHARS, LINK, PADDING, accounts, ask_claude, fetch_body
-from job_radar.config import SETTINGS
-from job_radar.db import connect
+from job_hunting.applications import BODY_CHARS, LINK, PADDING, accounts, ask_claude, fetch_body
+from job_hunting.config import SETTINGS
+from job_hunting.db import connect
 
 ROWS = ("SELECT e.message_id, e.mailbox, e.sender, e.subject, e.company, e.title, m.body FROM core.application_email e"
         " LEFT JOIN core.mail m ON m.message_id = e.message_id AND m.mailbox = e.mailbox"

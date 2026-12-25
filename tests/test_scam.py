@@ -1,4 +1,4 @@
-from job_radar.scam import scam_reason
+from job_hunting.scam import scam_reason
 
 
 def test_fee_to_apply_is_a_scam():
@@ -31,13 +31,13 @@ def test_plain_job_is_clean():
 
 
 def test_scam_restriction_hides_with_scam_check_even_without_eligibility():
-    from job_radar.config import hidden_reason
+    from job_hunting.config import hidden_reason
     f = {"eligibility": False, "scam_check": True, "auto_hide": True, "grade": True}
     assert hidden_reason("new", "scam: registration fee", 7, f) == "scam: registration fee"
 
 
 def test_scam_restriction_stays_visible_with_scam_check_off():
-    from job_radar.config import hidden_reason
+    from job_hunting.config import hidden_reason
     f = {"eligibility": False, "scam_check": False, "auto_hide": True, "grade": True}
     assert hidden_reason("new", "scam: registration fee", 7, f) is None
 

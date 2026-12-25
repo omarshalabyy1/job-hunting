@@ -1,11 +1,11 @@
-"""job_radar/apply/queue.py: which graded jobs the apply runner may touch, under the guardrails of docs/superpowers/plans/2026-11-08-auto-apply.md."""
+"""job_hunting/apply/queue.py: which graded jobs the apply runner may touch, under the guardrails of docs/superpowers/plans/2026-11-08-auto-apply.md."""
 from datetime import datetime, timedelta, timezone
 
 import psycopg
 import pytest
 
-from job_radar import db
-from job_radar.apply import queue
+from job_hunting import db
+from job_hunting.apply import queue
 
 NOW = datetime(2026, 11, 8, 12, 0, tzinfo=timezone.utc)
 GH, LEVER, LI = "https://boards.greenhouse.io/acme/jobs/1", "https://jobs.lever.co/acme/1", "https://www.linkedin.com/jobs/view/1"

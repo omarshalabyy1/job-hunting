@@ -1,7 +1,7 @@
 """A CV a line or two over one page is printed a little smaller instead of failing the run. On 2026-11-14 the Set Europa CV
 ran 5 words onto a second page at 9.6pt (it fits at 9.3pt), tailor raised, and the whole collect ended failed."""
 
-from job_radar import tailor
+from job_hunting import tailor
 from tests.test_tailor import sample_draft
 
 

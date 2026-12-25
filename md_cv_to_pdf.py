@@ -1,10 +1,10 @@
-"""Render a job-radar style CV markdown file to a one-page A4 PDF with job-radar's own CV layout.
+"""Render a job-hunting style CV markdown file to a one-page A4 PDF with job-hunting's own CV layout.
 Usage: python md_cv_to_pdf.py <cv.md>  (writes <cv>.pdf next to it)"""
 import re
 import sys
 from pathlib import Path
 
-from job_radar.tailor import Draft, Education, Entry, Link, SkillGroup, cv_html, pdf_of, pdf_problems
+from job_hunting.tailor import Draft, Education, Entry, Link, SkillGroup, cv_html, pdf_of, pdf_problems
 
 LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 

@@ -5,7 +5,7 @@ rounds of scripts/idempotency_check.py. A website-only job now ages from when it
 
 import pytest
 
-from job_radar import steps
+from job_hunting import steps
 from tests.test_steps import RolledBack, conn  # noqa: F401  (the rolled-back warehouse connection)
 
 URL = "https://test.example/zz-rerun"

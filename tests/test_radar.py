@@ -1,13 +1,13 @@
-"""job_radar/radar.py: one command per task for a Haiku session; every verdict decided here, in code."""
+"""job_hunting/radar.py: one command per task for a Haiku session; every verdict decided here, in code."""
 from datetime import date, datetime, timedelta, timezone
 
 from pypdf import PdfWriter
 
-from job_radar import radar
+from job_hunting import radar
 from test_apply_queue import CFG, NOW, conn, job  # noqa: F401  (conn is the warehouse fixture)
 from test_steps import RolledBack  # steps.load commits: RolledBack turns that into nothing, the fixture rolls back
 
-UP = ["job-radar-warehouse-1", "job-radar-airflow-db-1", "job-radar-airflow-1", "job-radar-tracker-1"]
+UP = ["job-hunting-warehouse-1", "job-hunting-airflow-db-1", "job-hunting-airflow-1", "job-hunting-tracker-1"]
 R = radar.R
 
 
@@ -30,7 +30,7 @@ def test_status_pass():
 def test_status_missing_container():
     v = radar.status_verdict(UP[:3], True, [])
     assert (v.result, v.next) == ("FAIL", "docker compose up -d")
-    assert any("job-radar-tracker-1" in line for line in v.lines)
+    assert any("job-hunting-tracker-1" in line for line in v.lines)
 
 
 def test_status_warehouse_down():
@@ -230,11 +230,11 @@ def test_radar_loads_env_itself(conn):
     import subprocess
     import sys
     import pytest
-    from job_radar.config import ROOT
+    from job_hunting.config import ROOT
     if not (ROOT / ".env").exists():
         pytest.skip("no .env in this checkout (a worktree): nothing for radar to load")
     env = {k: v for k, v in os.environ.items() if k not in ("WAREHOUSE_PASSWORD", "WAREHOUSE_DB")}
-    out = subprocess.run([sys.executable, "-m", "job_radar.radar", "review", "1"], capture_output=True, text=True, env=env,
+    out = subprocess.run([sys.executable, "-m", "job_hunting.radar", "review", "1"], capture_output=True, text=True, env=env,
                          cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).stdout
     assert "warehouse unreachable" not in out and "KeyError" not in out and out.splitlines()[-2] in ("RESULT: PASS", "RESULT: STOP")
 

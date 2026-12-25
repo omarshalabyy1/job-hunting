@@ -1,5 +1,5 @@
 <p align="center">
-  <img width="100%" src="docs/header.svg" alt="job-radar: data jobs, found for you. Egypt onsite, remote everywhere else, on Airflow, PostgreSQL, Docker and Streamlit. A terminal runs a collect over 28 sources and 119 career pages, ranks the jobs by your skills and emails them at 12:30pm.">
+  <img width="100%" src="docs/header.svg" alt="job-hunting: data jobs, found for you. Egypt onsite, remote everywhere else, on Airflow, PostgreSQL, Docker and Streamlit. A terminal runs a collect over 28 sources and 119 career pages, ranks the jobs by your skills and emails them at 12:30pm.">
 </p>
 
 <p align="center">
@@ -52,7 +52,7 @@ freelance. Jobs at your companies get a ⭐.
   applications are counted by company from your mailbox: applied, interviews, rejections, offers, and the ones that ghosted you.
 - 🌀 **Airflow**, port 8081: every run, every task's log, and *Trigger* to run now.
 - 🤖 **Claude**, `/career` in Claude Code: reviews your matches, tailors your CV, helps you apply.
-- 🗄️ **SQL**, port 5433 (database and user `jobradar`): query the `mart` views.
+- 🗄️ **SQL**, port 5433 (database and user `jobhunting`): query the `mart` views.
 
 <br clear="right">
 
@@ -92,19 +92,19 @@ request ladder) and where to change what: [docs/architecture.md](docs/architectu
 
 </details>
 
-## 🗓️ A day with job-radar
+## 🗓️ A day with job-hunting
 
 <p align="center">
-  <img width="100%" src="docs/day.svg" alt="A day with job-radar, Cairo time: at 12pm Airflow collects, ranks and has Claude grade and draft Egypt's best jobs, then sends both emails, at about 12:30pm. Every hour it reads your mailbox, read-only, for news on your applications. /career in Claude Code, at any time, is where you review, tailor and apply; nothing is sent without your yes.">
+  <img width="100%" src="docs/day.svg" alt="A day with job-hunting, Cairo time: at 12pm Airflow collects, ranks and has Claude grade and draft Egypt's best jobs, then sends both emails, at about 12:30pm. Every hour it reads your mailbox, read-only, for news on your applications. /career in Claude Code, at any time, is where you review, tailor and apply; nothing is sent without your yes.">
 </p>
 
 | Airflow DAG | When | Does |
 |---|---|---|
-| `job_radar` | 12pm | extract (12 tasks, one by one) → transform → describe → match_skills → eligibility → embed → grade_claude → ranked → tailor; match_skills → export_career_ops; check_extracts turns the run red when `schema` or an extract did not succeed |
-| `job_radar_email_egypt` | right after grade_claude, red or green (a Trigger's only with features.manual_collect_emails) | emails Egypt's new jobs |
-| `job_radar_email_abroad` | right after grade_claude, red or green | emails everywhere else's new jobs |
-| `job_radar_applications` | every hour | reads your mailbox (read-only) for news on your applications |
-| `job_radar_backup` | 3am | `pg_dump` of the `core` and `raw` schemas to `output/backups/nightly-<day>.dump` (restore with `pg_restore`); the newest 14 are kept |
+| `job_hunting` | 12pm | extract (12 tasks, one by one) → transform → describe → match_skills → eligibility → embed → grade_claude → ranked → tailor; match_skills → export_career_ops; check_extracts turns the run red when `schema` or an extract did not succeed |
+| `job_hunting_email_egypt` | right after grade_claude, red or green (a Trigger's only with features.manual_collect_emails) | emails Egypt's new jobs |
+| `job_hunting_email_abroad` | right after grade_claude, red or green | emails everywhere else's new jobs |
+| `job_hunting_applications` | every hour | reads your mailbox (read-only) for news on your applications |
+| `job_hunting_backup` | 3am | `pg_dump` of the `core` and `raw` schemas to `output/backups/nightly-<day>.dump` (restore with `pg_restore`); the newest 14 are kept |
 
 With the warehouse down, every step prints "the warehouse is unreachable, skipped" and exits 99, Airflow's skip code: the run's tasks are skipped, not red, and the next run catches up.
 
@@ -116,10 +116,10 @@ tailor writes cv.md, cv.html, cover-letter.md, cover-letter.html, notes.md and t
 
 embed (features.embeddings) gives each job with a description, in any place, and each CV, a local nomic-embed-text vector (Ollama, $0, on the CPU) in core.job_vector and core.cv_vector. It sets core.job.cv_similarity (cosine to the closest CV); a CV is embedded again only when it changed. If Ollama isn't running, it skips and stays green.
 
-`collect_inbox` then `review_inbox` (daily run) store and read every email for what it needs from you (rules, then a model; due days to the Today page; `output/reviews/inbox-<day>.md`), and `job_radar/checks.py` prints a WARNING after a step whose result looks empty. track_applications (hourly DAG job_radar_applications) reads the All Mail of every Gmail account in `MAILBOXES` (else `GMAIL_USER`) read-only over IMAP for application news (subjects with application or job-offer words, and every email from the people and domains in `APPLICATION_SENDERS`; a mailbox with nothing stored yet is read 400 days back, the others 3 days; each row keeps its `mailbox`): confirmations, views, interviews, rejections, offers. Rows go into core.application_email, one per message. Plain sender and subject patterns classify most emails; Claude gets only the leftovers (2,000 chars each), with rules for each kind and the mailbox's own address, so your own replies and forwards count as other. An email that names no company takes its listed sender's. An email moves its job's status in core.application up only, and only when it names that job (the same title at a company of the same name: "Boston Consulting Group (BCG)" is BCG X, "SourceQS (recruiter)" is SourceQS) or the company's only job seen before the email. Each run also matches again the stored emails that have no job yet. Switch: features.track_applications. Newsletters with no jobs are remembered in core.email_seen for 7 days, so the next run does not download them again.
+`collect_inbox` then `review_inbox` (daily run) store and read every email for what it needs from you (rules, then a model; due days to the Today page; `output/reviews/inbox-<day>.md`), and `job_hunting/checks.py` prints a WARNING after a step whose result looks empty. track_applications (hourly DAG job_hunting_applications) reads the All Mail of every Gmail account in `MAILBOXES` (else `GMAIL_USER`) read-only over IMAP for application news (subjects with application or job-offer words, and every email from the people and domains in `APPLICATION_SENDERS`; a mailbox with nothing stored yet is read 400 days back, the others 3 days; each row keeps its `mailbox`): confirmations, views, interviews, rejections, offers. Rows go into core.application_email, one per message. Plain sender and subject patterns classify most emails; Claude gets only the leftovers (2,000 chars each), with rules for each kind and the mailbox's own address, so your own replies and forwards count as other. An email that names no company takes its listed sender's. An email moves its job's status in core.application up only, and only when it names that job (the same title at a company of the same name: "Boston Consulting Group (BCG)" is BCG X, "SourceQS (recruiter)" is SourceQS) or the company's only job seen before the email. Each run also matches again the stored emails that have no job yet. Switch: features.track_applications. Newsletters with no jobs are remembered in core.email_seen for 7 days, so the next run does not download them again.
 
 - **Follow-up drafts:** when features.follow_up_drafts is on, an application with no answer exactly 7 or 14 days (Cairo calendar days, as in the Egypt email) after its first confirmation email gets a draft in `output/followups/<day>/`, in your voice from your CV; never sent. The tracker's Follow up list shows the same ones: exactly 7 or 14 Cairo days, as in the email.
-- **Outreach drafts:** when features.outreach_drafts is on, each startup role (a company in `output/startups/startups.csv`) that Claude scored 7+ gets a short cold email to its founder (else its head of data or engineering) in `output/outreach/`, in your voice from your CV; never sent. Only a company with a Founder or Hiring row and an email in `data/contacts.csv` gets one; `python -m job_radar.research founders` finds the rest from the company's own site and the press (never LinkedIn) and adds them there.
+- **Outreach drafts:** when features.outreach_drafts is on, each startup role (a company in `output/startups/startups.csv`) that Claude scored 7+ gets a short cold email to its founder (else its head of data or engineering) in `output/outreach/`, in your voice from your CV; never sent. Only a company with a Founder or Hiring row and an email in `data/contacts.csv` gets one; `python -m job_hunting.research founders` finds the rest from the company's own site and the press (never LinkedIn) and adds them there.
 - **Interview prep:** when features.interview_prep is on, interview notes are written from the interview email's own text (fetched read-only) and the matching job's description, never from anything else; a section with no source says 'No detail given in the email'; once per company and title; notes the checks throw away are asked for again the next day, not every hour. They land in `output/interviews/<company>-<title>/notes.md`.
 - **In the tracker:** the Applications page counts companies (an offer thread of many emails is one offer), those that hired you (an offer signed, a welcome aboard) and those that ghosted you (applied 30+ days ago, no interview, rejection or offer since), shows the funnel (applied → viewed → interview → offer, by month and by channel) and a Drafts list of these files; the Contacts tab lists recruiters and hiring managers from `data/contacts.csv` (gitignored; nothing sends).
 
@@ -131,12 +131,12 @@ The Startups page lists the small companies found for your search (`output/start
 
 The Today page lists your next three deadlines (core.deadline: a coding test, an interview; edit them there) above the follow-ups due.
 
-Every step `python -m job_radar` runs leaves a row in core.step_run: when, how long, ok / warn / failed / off / running, its summary (warnings kept), and its Claude tokens and exact dollars. The tracker's Last run page shows each step's latest run (a 'running' row older than its timeout shows as killed?), 14 days of Claude $ and failures, and this month's total.
+Every step `python -m job_hunting` runs leaves a row in core.step_run: when, how long, ok / warn / failed / off / running, its summary (warnings kept), and its Claude tokens and exact dollars. The tracker's Last run page shows each step's latest run (a 'running' row older than its timeout shows as killed?), 14 days of Claude $ and failures, and this month's total.
 
-In Docker, `output/` is a bind mount into the airflow and tracker containers of the folder `JOB_RADAR_OUTPUT` in `.env` names when it is set (Omar sets `E:/job-radar/output`), else the repo's own `output/`. What Claude Code writes goes to that same folder, so the tracker finds it. With it set in `.env`, `python -m job_radar`, the tracker and the scripts on the laptop write the same folder (a login saved by `scripts/open_blocked.py` then reaches Airflow).
+In Docker, `output/` is a bind mount into the airflow and tracker containers of the folder `JOB_HUNTING_OUTPUT` in `.env` names when it is set (Omar sets `E:/job-hunting/output`), else the repo's own `output/`. What Claude Code writes goes to that same folder, so the tracker finds it. With it set in `.env`, `python -m job_hunting`, the tracker and the scripts on the laptop write the same folder (a login saved by `scripts/open_blocked.py` then reaches Airflow).
 
 Each of these has a switch under `features` in `settings.yaml` (grade, eligibility, auto_hide, top5, follow_up,
-follow_up_drafts, tailor, track_applications, interview_prep, embeddings, outreach_drafts): `false` removes its effect from the next pipeline run; the tracker reads the switches when it starts, so run `docker restart job-radar-tracker-1` to apply a change there. Airflow keeps its own
+follow_up_drafts, tailor, track_applications, interview_prep, embeddings, outreach_drafts): `false` removes its effect from the next pipeline run; the tracker reads the switches when it starts, so run `docker restart job-hunting-tracker-1` to apply a change there. Airflow keeps its own
 records in its own small Postgres, and when
 one of its parts stops, Docker restarts it.
 
@@ -152,12 +152,12 @@ would, against your CV.
 | `/career apply <job>` | writes a CV, a cover letter and interview notes for that job, then fills its application form once you say yes |
 | `/career emails` | sends both emails now |
 
-On a small model, skill `radar-haiku` runs the radar with one command per task: `.venv/Scripts/python -m job_radar.radar status | run | wait | review | tailor <id> | add <site> <file.json> | apply | inbox`. Each prints `RESULT: PASS|FAIL|STOP` and the one `NEXT` step, so Haiku 5.5 runs it without judgment calls (rules in [docs/run-policy.md](docs/run-policy.md)); `bash scripts/haiku_run.sh` does a hands-off check.
+On a small model, skill `radar-haiku` runs the radar with one command per task: `.venv/Scripts/python -m job_hunting.radar status | run | wait | review | tailor <id> | add <site> <file.json> | apply | inbox`. Each prints `RESULT: PASS|FAIL|STOP` and the one `NEXT` step, so Haiku 5.5 runs it without judgment calls (rules in [docs/run-policy.md](docs/run-policy.md)); `bash scripts/haiku_run.sh` does a hands-off check.
 
 For a salary question, `scripts/salaries.py <job_id>` reads the company's and the market's pay on
 Glassdoor, each figure in its own currency with EGP beside it (today's rate).
 
-Everything lands in `E:\job-radar\output\applications\<date>\<company>-<title>\` and the job shows as *saved*
+Everything lands in `E:\job-hunting\output\applications\<date>\<company>-<title>\` and the job shows as *saved*
 in the tracker. Nothing is ever sent without your yes, logins stay yours, and nothing applies
 through LinkedIn or Indeed: their terms ban automation, and accounts get banned for it.
 
@@ -238,7 +238,7 @@ and the next run uses it; a schedule change shows in Airflow within a minute.
 | `roles` | the jobs you want, **in your order** (the email follows it): the words a title needs, and what the job boards are searched for |
 | `search_words` | the plain search words for Himalayas, Workable, freehire, Jooble and Welcome to the Jungle |
 | `linkedin` | LinkedIn's search through Apify: its words and places, jobs a run (`max_jobs`) and hours between runs (`every_hours`) |
-| `research` | Deep research on Claude Managed Agents, always Haiku, run by hand: `python -m job_radar.research startups [region=Egypt]` (one report per region: Egypt, Gulf, US, Europe) or `python -m job_radar.research interview job_id=123 "note=..."` (company brief, likely questions, answers from your CV). `python -m job_radar.research founders` looks up the founders of the startups with a 7+ role and no contact, and merges them into `data/contacts.csv`. Prompts, regions, size and model are in settings.yaml; reports go to `output/research/` |
+| `research` | Deep research on Claude Managed Agents, always Haiku, run by hand: `python -m job_hunting.research startups [region=Egypt]` (one report per region: Egypt, Gulf, US, Europe) or `python -m job_hunting.research interview job_id=123 "note=..."` (company brief, likely questions, answers from your CV). `python -m job_hunting.research founders` looks up the founders of the startups with a 7+ role and no contact, and merges them into `data/contacts.csv`. Prompts, regions, size and model are in settings.yaml; reports go to `output/research/` |
 | `too_senior`, `never` | titles to leave out: above your level, or never yours |
 | `experience` | the words for entry and senior, and the years that make a job entry (1 or less) or senior (5 or more) |
 | `places` | the places, **in email order**, where the boards search, and the words that name each one |
@@ -270,7 +270,7 @@ New to Docker, Airflow or app passwords? Follow the [baby-steps guide](GUIDE.md)
 Otherwise you need [Docker Desktop](https://www.docker.com/products/docker-desktop/) and a Gmail account.
 
 ```bash
-git clone https://github.com/omarshalabyy1/job-radar.git && cd job-radar
+git clone https://github.com/omarshalabyy1/job-hunting.git && cd job-hunting
 cp .env.example .env          # then fill it in (below)
 docker compose up -d --build  # Airflow, the warehouse and the tracker
 ```
@@ -312,7 +312,7 @@ The core tables keyed on the job and how they join; there is no star schema, one
 
 The collect DAG in Airflow's graph view, every task green:
 
-![Airflow graph view of job_radar: schema, ten extract tasks side by side, then transform, describe, match_skills and export_career_ops, all successful](docs/airflow-dag.png)
+![Airflow graph view of job_hunting: schema, ten extract tasks side by side, then transform, describe, match_skills and export_career_ops, all successful](docs/airflow-dag.png)
 
 The tracker's Dashboard, in the brand's navy theme (light and dark follow the system):
 
@@ -342,7 +342,7 @@ The tracker's Dashboard, in the brand's navy theme (light and dark follow the sy
 | A `.env` change does nothing | `docker compose up -d` (the containers read `.env` when they are created). |
 | A `settings.yaml` change broke the runs | Airflow shows an import error at the top; fix the line it names (YAML: lists in `[...]`, a space after `:`). |
 | Docker is slow or stuck | `wsl --shutdown`, then restart Docker Desktop. |
-| Tasks fail with "Process timed out" | The Docker VM is starved: another stack on it (another Airflow) is using every CPU. Stop that stack while job-radar runs, or give Docker more CPUs; the next run catches up. |
+| Tasks fail with "Process timed out" | The Docker VM is starved: another stack on it (another Airflow) is using every CPU. Stop that stack while job-hunting runs, or give Docker more CPUs; the next run catches up. |
 | A company shows *blocked* in the tracker | Its site shows a bot check: run `.venv\Scripts\python scripts\open_blocked.py` on the laptop, get past the check (or log in, or accept the cookies) in the window it opens and press Enter; the next run reads it with your session. Run it again when a session expires. |
 | Airflow seems down | It restarts itself: when one of its parts stops, the container exits and Docker starts it again within a minute (`docker ps` shows it restarting). |
 
@@ -359,7 +359,7 @@ so this project stays non-commercial; [Relomote](https://relomote.com) and
 ## 📚 Recommended GitHub projects
 
 From a search of 868 job-hunting repos (stars, last push, license, archived checked on 2026-10-02).
-**Used by job-radar:** JobSpy (a library), job-board-aggregator (its data), freehire (its public API at
+**Used by job-hunting:** JobSpy (a library), job-board-aggregator (its data), freehire (its public API at
 freehire.me, found through ai-job-search), career-ops (the export), and the design of wuzzuf-etl-pipeline.
 
 <details>

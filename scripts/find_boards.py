@@ -25,10 +25,10 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from job_radar import db  # noqa: E402
-from job_radar.config import OUTPUT  # noqa: E402
-from job_radar.sources.base import ERRORS, Held, fetch, get  # noqa: E402
-from job_radar.sources.market import boards_in  # noqa: E402
+from job_hunting import db  # noqa: E402
+from job_hunting.config import OUTPUT  # noqa: E402
+from job_hunting.sources.base import ERRORS, Held, fetch, get  # noqa: E402
+from job_hunting.sources.market import boards_in  # noqa: E402
 
 YC = "https://yc-oss.github.io/api/companies/all.json"
 WAMDA = "https://wamdacapital.com/portfolio/"

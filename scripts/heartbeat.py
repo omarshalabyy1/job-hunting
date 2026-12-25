@@ -1,4 +1,4 @@
-"""Phone alert (ntfy) when job_radar has had no successful step in 26 hours or the warehouse cannot be reached.
+"""Phone alert (ntfy) when job_hunting has had no successful step in 26 hours or the warehouse cannot be reached.
 Run it from Windows Task Scheduler, outside Docker, so it still speaks when Docker is down.
 
     python scripts/heartbeat.py        # exit 0 fine, 1 alerted"""
@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from job_radar import db, digest  # noqa: E402
+from job_hunting import db, digest  # noqa: E402
 
 
 def stale(last: datetime | None, now: datetime, hours: int = 26) -> bool:
@@ -32,7 +32,7 @@ def main() -> int:
         print("heartbeat: ok")
         return 0
     print(f"heartbeat: {reason}")
-    if not digest.push("Job radar is not running", reason):
+    if not digest.push("Job hunting is not running", reason):
         print("heartbeat: no phone push either (NTFY_TOPIC is empty)")
     return 1
 

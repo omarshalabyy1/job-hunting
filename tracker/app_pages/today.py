@@ -3,8 +3,8 @@
 import pandas as pd
 import streamlit as st
 
-from job_radar.config import FEATURES
-from job_radar.db import connect
+from job_hunting.config import FEATURES
+from job_hunting.db import connect
 from tracker.common import default_order, filtered, load_jobs, nothing_matches, numbers, query, save_edits, table_key
 from tracker.decide import apply_decisions, mark_deadlines_done
 from tracker.runlog_tab import CAIRO, dollars

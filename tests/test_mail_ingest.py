@@ -5,7 +5,7 @@ from datetime import date, datetime, timezone
 
 import pytest
 
-from job_radar import mail_inbox, review_inbox as r
+from job_hunting import mail_inbox, review_inbox as r
 
 TODAY = date(2026, 11, 22)
 

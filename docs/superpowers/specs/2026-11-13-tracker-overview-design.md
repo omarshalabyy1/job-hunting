@@ -13,7 +13,7 @@ and replies.
 - C. A drag-and-drop pipeline board. Too much for what was asked.
 
 ## Definitions (one helper, `tracker/overview.py`, feeds both the counts and the table)
-- **Unit:** a company (`job_radar.applications.name_key`; an email that names no company counts by its title), as the
+- **Unit:** a company (`job_hunting.applications.name_key`; an email that names no company counts by its title), as the
   Applications page and the funnel already count.
 - **An application:** a company with an "applied" email, or one of your statuses applied / interview / offer /
   rejected, or an interview / offer / hired email (a job that came to you).
@@ -67,7 +67,7 @@ re-classifying mail.
 ## Checks
 New tests in `tests/test_overview.py` for the stage rules, the assessment keywords, the range switch and the board
 precedence. `bash check.sh` prints `GATE: PASS`. The live tracker mounts the main checkout, so the branch is checked on
-a second tracker started from this worktree on port 8502; `docker restart job-radar-tracker-1` shows it after the merge.
+a second tracker started from this worktree on port 8502; `docker restart job-hunting-tracker-1` shows it after the merge.
 
 ## Change 2 (2026-11-13, approved by Omar): one row per job, and a check step
 **Why:** one row per company folded Henkel's five applications (one interview, one rejection, three waiting) into one

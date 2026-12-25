@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from job_radar import contacts, outreach, outreach_send
+from job_hunting import contacts, outreach, outreach_send
 
 JOBS = [("Data Engineer", "Acme, Ltd.", "Cairo", "https://acme.example/jobs/1", "jobs@acme.test"),
         ("BI Developer", "Globex", "Remote", "https://globex.example/jobs/2", "privacy@globex.test"),
@@ -184,9 +184,9 @@ def test_an_answer_is_kept_when_the_run_is_stopped_on_the_next_person(tmp_path, 
 
 
 def test_the_daily_run_looks_for_contacts_after_grading():
-    from job_radar import steps
-    from job_radar.__main__ import STEPS
+    from job_hunting import steps
+    from job_hunting.__main__ import STEPS
 
-    dag = (Path(__file__).resolve().parent.parent / "dags" / "job_radar.py").read_text(encoding="utf-8")
+    dag = (Path(__file__).resolve().parent.parent / "dags" / "job_hunting.py").read_text(encoding="utf-8")
     assert 'ranked >> step("find_contacts", trigger_rule="all_done"' in dag
     assert "find_contacts" in STEPS and steps.find_contacts is contacts.find_contacts

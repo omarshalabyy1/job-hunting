@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 from pathlib import Path
 
-from job_radar.apply.runner import Prepared
+from job_hunting.apply.runner import Prepared
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "apply"
 
@@ -69,7 +69,7 @@ def labels(fields) -> list[str]:
 @pytest.fixture(autouse=True)
 def fast_waits(monkeypatch):
     """The saved pages are complete at once: nothing to wait for."""
-    from job_radar.apply.adapters import _ats
+    from job_hunting.apply.adapters import _ats
 
     monkeypatch.setattr(_ats, "FORM_WAIT_MS", 300)
     monkeypatch.setattr(_ats, "SETTLE_MS", 100)

@@ -3,8 +3,8 @@ while their search had led to a login or maintenance page."""
 
 import pytest
 
-from job_radar import config, steps
-from job_radar.sources import companies
+from job_hunting import config, steps
+from job_hunting.sources import companies
 
 from test_sources import Saved
 from test_steps import RolledBack, conn  # noqa: F401  (the `conn` fixture)

@@ -2,9 +2,9 @@
 
 import streamlit as st
 
-from job_radar.config import BOARD_HOSTS
-from job_radar.db import connect
-from job_radar.tailor import draft_day, draft_folder
+from job_hunting.config import BOARD_HOSTS
+from job_hunting.db import connect
+from job_hunting.tailor import draft_day, draft_folder
 
 FILES = [("cv.md", "CV"), ("cover-letter.md", "Cover letter"), ("notes.md", "Notes"), ("forms.md", "Form answers")]
 # the apply page: the employer's or original board's own (core.job.apply_url), else the careers page of a company

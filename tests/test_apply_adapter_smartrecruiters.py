@@ -10,9 +10,9 @@ import pytest
 from apply_form_helpers import browser, page  # noqa: F401  (fixtures)
 from apply_page import clicks, count_clicks_on, fast_waits, fixture_html, job, labels, resolver, uploaded, value_of  # noqa: F401
 
-from job_radar.apply import queue
-from job_radar.apply.adapters import smartrecruiters
-from job_radar.apply.adapters.base import Field, Receipt
+from job_hunting.apply import queue
+from job_hunting.apply.adapters import smartrecruiters
+from job_hunting.apply.adapters.base import Field, Receipt
 
 FORM = "smartrecruiters_reconstructed.html"
 POSTING = "https://jobs.smartrecruiters.com/Acme/743999825769288-senior-data-engineer"

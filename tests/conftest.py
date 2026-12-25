@@ -1,5 +1,5 @@
 """The tests never touch the live warehouse database: every connection goes to a throwaway database on the same server
-(jobradar_test_<pid>), made from sql/schema.sql when the run starts and dropped when it ends. Without a warehouse the
+(jobhunting_test_<pid>), made from sql/schema.sql when the run starts and dropped when it ends. Without a warehouse the
 database tests skip themselves, as before."""
 
 import os
@@ -9,17 +9,17 @@ from pathlib import Path
 import psycopg
 import pytest
 
-from job_radar import config, db  # noqa: F401  (config loads .env: the warehouse password)
-from job_radar.sources import base
+from job_hunting import config, db  # noqa: F401  (config loads .env: the warehouse password)
+from job_hunting.sources import base
 
 SCHEMA = (Path(__file__).resolve().parent.parent / "sql" / "schema.sql").read_text(encoding="utf-8")
-TEST_DB = f"jobradar_test_{os.getpid()}"
+TEST_DB = f"jobhunting_test_{os.getpid()}"
 LOCK_SPACE = 0x6A6F62  # pg advisory locks of test runs
 
 
 @pytest.fixture(scope="session", autouse=True)
 def test_database():
-    os.environ["WAREHOUSE_DB"] = "jobradar"
+    os.environ["WAREHOUSE_DB"] = "jobhunting"
     try:
         admin = db.connect()
     except (KeyError, psycopg.OperationalError):
@@ -31,7 +31,7 @@ def test_database():
     admin.autocommit = True
     # each run holds a lock on its pid while it lasts, so only a crashed run's database is free to drop
     admin.execute("SELECT pg_advisory_lock(%s, %s)", (LOCK_SPACE, os.getpid()))
-    for (left,) in admin.execute("SELECT datname FROM pg_database WHERE datname LIKE 'jobradar\\_test\\_%'").fetchall():
+    for (left,) in admin.execute("SELECT datname FROM pg_database WHERE datname LIKE 'jobhunting\\_test\\_%'").fetchall():
         pid = int(left.rsplit("_", 1)[1])
         if admin.execute("SELECT pg_try_advisory_lock(%s, %s)", (LOCK_SPACE, pid)).fetchone()[0]:
             admin.execute(f'DROP DATABASE IF EXISTS "{left}" WITH (FORCE)')

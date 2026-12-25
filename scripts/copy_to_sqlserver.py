@@ -23,7 +23,7 @@ load_dotenv(ROOT / ".env")
 
 from psycopg import IsolationLevel  # noqa: E402
 
-from job_radar import db  # noqa: E402
+from job_hunting import db  # noqa: E402
 
 TABLES = ["mart.job_status", "core.application", "core.application_email", "core.job"]
 TARGET_DB = "jobradar_copy"

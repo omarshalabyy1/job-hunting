@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from job_radar.sources import companies, egypt, gulf, remote, startups
+from job_hunting.sources import companies, egypt, gulf, remote, startups
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -125,7 +125,7 @@ def test_wuzzuf_passes_on_the_boards_remote_flag(monkeypatch):
     intern = by_title["Data Engineering Intern – Full-Stack"]
     assert intern["location"] == "Alexandria, Egypt" and intern["payload"]["is_remote"] is True
     assert by_title["Data Engineer"]["payload"]["is_remote"] is False  # Hybrid, Cairo
-    from job_radar.config import in_reach, place_of
+    from job_hunting.config import in_reach, place_of
     # Egypt's rule is unchanged: a remote job anywhere in Egypt, onsite and hybrid only in Cairo and Giza
     assert in_reach(place_of(intern["location"]), intern["location"], intern["title"], intern["payload"]["is_remote"])
     assert not in_reach(place_of(intern["location"]), intern["location"], intern["title"], False)
@@ -194,7 +194,7 @@ def test_naukrigulf_marks_remote_from_title_or_summary(monkeypatch):
 
 
 def test_gulftalent_keeps_only_your_roles(monkeypatch):
-    from job_radar import config
+    from job_hunting import config
     monkeypatch.setattr(gulf, "get", lambda url, **params: Saved("gulftalent.json"))
     monkeypatch.setitem(config.FEATURES, "market", False)
     assert gulf.gulftalent() == []  # Database System Analyst, a technician, a recruiter: none yours
@@ -371,7 +371,7 @@ def test_smartrecruiters_recruitee_and_personio_read_their_public_apis(monkeypat
 
 
 def test_board_tokens_are_read_from_links_and_pages_once_each():
-    from job_radar.sources import market
+    from job_hunting.sources import market
     text = ("https://boards.greenhouse.io/Stripe/jobs/1 https://job-boards.eu.greenhouse.io/embed/job_board?for=acme "
             "https://jobs.lever.co/spotify/a https://apply.workable.com/j/ABC https://apply.workable.com/acme-co/ "
             "https://www.recruitee.com https://channable.recruitee.com/o/x https://jobs.smartrecruiters.com/BoschGroup/1 "
@@ -381,7 +381,7 @@ def test_board_tokens_are_read_from_links_and_pages_once_each():
 
 
 def test_a_wide_board_read_keeps_tech_jobs_names_its_board_and_leaves_the_text_out_of_the_payload(monkeypatch):
-    from job_radar.sources import market
+    from job_hunting.sources import market
     jobs = {"jobs": [{"title": "Backend Engineer", "location": "Berlin", "isRemote": False, "workplaceType": "Hybrid",
                       "jobUrl": "https://jobs.ashbyhq.com/acme/1", "publishedAt": "2026-10-15T10:00:00Z",
                       "descriptionPlain": "Go and Postgres. " * 100, "isListed": True},
@@ -394,14 +394,14 @@ def test_a_wide_board_read_keeps_tech_jobs_names_its_board_and_leaves_the_text_o
 
 
 def test_glassdoor_links_keep_the_listing_id_so_each_job_is_its_own_row():
-    from job_radar.sources import apify
+    from job_hunting.sources import apify
     base = "https://www.glassdoor.com/partner/jobListing.htm?pos=101&src=GD_JOB_AD&jobListingId="
     assert apify.link(base + "1010309559444&jrtk=5-yul1") != apify.link(base + "1010309559445&jrtk=5-yul1")
     assert apify.link(base + "1&jrtk=x") == "https://www.glassdoor.com/partner/jobListing.htm?jobListingId=1"
 
 
 def test_apify_items_become_wide_postings_keyed_by_their_link_and_the_budget_stops_a_run(monkeypatch, capsys):
-    from job_radar.sources import apify
+    from job_hunting.sources import apify
     items = [{"title": "Data Engineer", "companyName": "Acme", "location": "Berlin, Germany", "postedAt": "2026-10-16",
               "link": "https://www.linkedin.com/jobs/view/1?trk=x", "descriptionText": "Spark and SQL."},
              {"positionName": "QA Engineer", "company": "Beta", "jobLocation": "Remote", "url": "https://de.indeed.com/viewjob?jk=2",
@@ -440,7 +440,7 @@ def test_apify_items_become_wide_postings_keyed_by_their_link_and_the_budget_sto
 
 
 def test_a_workday_site_is_read_through_its_search_and_named_by_tenant_and_site(monkeypatch):
-    from job_radar.sources import market
+    from job_hunting.sources import market
     assert market.boards_in("https://genpact.wd108.myworkdayjobs.com/en-US/External_Careers/job/x") == [
         ("workday", "genpact.wd108/External_Careers")]
     asked = []

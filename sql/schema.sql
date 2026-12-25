@@ -1,4 +1,4 @@
--- The job_radar warehouse. Run by `python -m job_radar schema` before every run; safe to re-run.
+-- The job_hunting warehouse. Run by `python -m job_hunting schema` before every run; safe to re-run.
 --
 --   raw.job_posting   bronze: each posting once (source + link), as the source gave it the first time
 --   core.job          silver: one row per job (same title and company on any board), in scope
@@ -876,7 +876,7 @@ CREATE TABLE IF NOT EXISTS core.cv_line (
     model  text   NOT NULL
 );
 
--- Claude's grade of a job (grade.py, run by the job_radar DAG after embed): the tracker and the
+-- Claude's grade of a job (grade.py, run by the job_hunting DAG after embed): the tracker and the
 -- emails read it through mart.job_status; goes with its job. restriction: what keeps someone living in
 -- Cairo from taking the job (a citizenship, a work permit), empty when nothing does.
 CREATE TABLE IF NOT EXISTS core.claude_grade (
@@ -1051,7 +1051,7 @@ CREATE TABLE IF NOT EXISTS core.email_seen (
     seen_at    timestamptz NOT NULL DEFAULT now()
 );
 
--- The run log (runlog.py): one row per step each time python -m job_radar runs it, for the tracker's Last run tab.
+-- The run log (runlog.py): one row per step each time python -m job_hunting runs it, for the tracker's Last run tab.
 -- status off: the step ran and said its switch in settings.yaml is off; warn: it printed a WARNING; running: it started
 -- and has not ended (a row that stays running was killed at its Airflow timeout; finished_at is empty until it ends).
 -- summary: what the step printed that shows trouble (WARNING, skipped, "0 of", "off in settings") and its last line,
@@ -1072,7 +1072,7 @@ CREATE TABLE IF NOT EXISTS core.step_run (
     PRIMARY KEY (step, started_at)
 );
 
--- Every attempt of the apply runner (job_radar/apply/queue.py, docs/superpowers/plans/2026-11-08-auto-apply.md): the proof of what was
+-- Every attempt of the apply runner (job_hunting/apply/queue.py, docs/superpowers/plans/2026-11-08-auto-apply.md): the proof of what was
 -- sent. 'submitted' and 'unconfirmed' count against the daily caps and the one-per-company-per-14-days rule; any attempt takes the job out
 -- of the queue ('parked' waits for Omar's answer, 'dry_run' filled the form but did not click submit).
 CREATE TABLE IF NOT EXISTS core.apply_attempt (
@@ -1089,7 +1089,7 @@ CREATE TABLE IF NOT EXISTS core.apply_attempt (
 CREATE INDEX IF NOT EXISTS apply_attempt_job ON core.apply_attempt (job_id);
 CREATE INDEX IF NOT EXISTS apply_attempt_started ON core.apply_attempt (started_at);
 
--- A form question the apply runner had no approved answer for (job_radar/apply/answers.py): the job waits, Omar answers, and an answer
+-- A form question the apply runner had no approved answer for (job_hunting/apply/answers.py): the job waits, Omar answers, and an answer
 -- becomes an entry of his approved-answers file only after he approves it. One row per job and question.
 CREATE TABLE IF NOT EXISTS core.apply_question (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -1101,7 +1101,7 @@ CREATE TABLE IF NOT EXISTS core.apply_question (
     UNIQUE (job_id, question)
 );
 
--- The outreach sender (job_radar/outreach_send.py, docs/superpowers/plans/2026-11-08-auto-apply.md "Outreach sender").
+-- The outreach sender (job_hunting/outreach_send.py, docs/superpowers/plans/2026-11-08-auto-apply.md "Outreach sender").
 -- core.suppression: an address that is never mailed again, whatever its reason: a reply, 'no', 'unsubscribe', a bounce, a spam complaint
 -- or an out-of-office that names a new contact. Kept forever; never deleted by the sender.
 CREATE TABLE IF NOT EXISTS core.suppression (
@@ -1140,7 +1140,7 @@ CREATE TABLE IF NOT EXISTS core.outreach_pause (
 );
 CREATE INDEX IF NOT EXISTS outreach_pause_mailbox ON core.outreach_pause (mailbox, until_at);
 
--- every email of every Gmail account in MAILBOXES, whole (job_radar/mail_inbox.py: All Mail and Spam, read-only). `action` is
+-- every email of every Gmail account in MAILBOXES, whole (job_hunting/mail_inbox.py: All Mail and Spam, read-only). `action` is
 -- what the email needs from you, written after reading it (empty: nothing); reviewed_at says it was read; the Inbox page
 -- lists the open ones and `done` is your tick.
 CREATE TABLE IF NOT EXISTS core.mail (

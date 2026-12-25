@@ -1,8 +1,8 @@
 """Data engineering titles the role rule missed in alert emails (2026-12-10), and the Wuzzuf "similar jobs" email's two parse defects."""
 import pytest
 
-from job_radar.config import role_of
-from job_radar.sources.inbox import jobs_in_email
+from job_hunting.config import role_of
+from job_hunting.sources.inbox import jobs_in_email
 
 ENGINEER = role_of("Data Engineer")
 
