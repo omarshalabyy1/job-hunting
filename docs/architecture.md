@@ -10,12 +10,14 @@ says where to change what. How each source is read, with the tests behind each c
 
 Docker and Airflow run on their own once a day; at the end of each collect Claude grades the jobs closest to your CV (20 a day, any place) and
 drafts Egypt's best (each step has a switch under `features` in `settings.yaml`). Claude Code runs with you, by hand,
-when you type `/job-radar`: that is where your own limit pays for what the schedule never gets, and what it
+when you type `/career`: that is where your own limit pays for what the schedule never gets, and what it
 fixes or unlocks (a saved login, a repaired reader) the daily run uses from then on.
+
+A third way is the same by-hand work on a small model: skill `radar-haiku` drives `job_radar/radar.py`, one command per task that decides in code and prints `RESULT:` and the one `NEXT:` step (who runs what, stop rules and the determinism rules: [run-policy.md](run-policy.md)).
 
 ```mermaid
 %% flowchart: the two ways to run job-radar, and how they feed each other
-%% 1 Docker + Airflow on its own once a day | 2 Claude Code + Docker by hand (/job-radar)
+%% 1 Docker + Airflow on its own once a day | 2 Claude Code + Docker by hand (/career)
 flowchart LR
     subgraph auto["Docker + Airflow: on its own, once a day"]
         direction TB
@@ -23,9 +25,9 @@ flowchart LR
         collect --> warehouse[("warehouse<br>core.job")]
         warehouse --> mails(["right after<br>2 emails"]):::success
     end
-    subgraph hand["Claude Code + Docker: by hand, /job-radar"]
+    subgraph hand["Claude Code + Docker: by hand, /career"]
         direction TB
-        you(["you type /job-radar"]):::trigger --> check["check the stack<br>and the blocked sites"]
+        you(["you type /career"]):::trigger --> check["check the stack<br>and the blocked sites"]
         check --> unlock["open_blocked.py<br>you pass a check or log in"]:::ai
         check --> repair["scraping skills<br>repair or add a reader"]:::ai
         check --> review["review against your CV,<br>tailor, apply with your yes"]:::ai
@@ -87,6 +89,11 @@ mindmap
       Recruiters' job links
 ```
 
+One more source is for posts, not boards. A post you forward to one of your own inboxes with a subject
+starting `job:` becomes a posting with source `forwarded`: `job_radar/post_job.py` `post_to_rows` makes one Claude Haiku
+call that turns its text or screenshot into job rows. A contact is kept only when it appears in the post's text or the
+image's transcript. A `forwarded` or `linkedin` or `email` posting skips `not_for_egypt`.
+
 ## One collect
 
 Twelve extract tasks run one by one, each within 150 seconds (LinkedIn's Apify run within 280), so a
@@ -98,9 +105,9 @@ no daily cap, any place) 0-10 against your CV, naming a years-of-experience mism
 8+ job in its first 12 hours to your phone (ntfy.sh); tailor drafts the 8+ ones in Egypt (`ai_places`) as markdown, html and
 one-page PDFs, checked in code (no gap named, one page, every link kept). With `features.eligibility` on, a job someone living in Cairo cannot legally take is never stored (every extract drops it before it reaches raw.job_posting) when its board's own "who can apply" field bars Egypt or its location ties it to the USA, Canada or Europe, else hidden, not deleted:
 the eligibility step (after match_skills) reads the board's own "who can apply" field where it has one (Daily Remote, Remotive, Jobicy, Remote.co, Himalayas, We Work Remotely, Relomote, Wellfound: a list without worldwide, EMEA, MENA, Africa, the Middle East, Egypt or Cairo's time zone bars it), else asks Claude Haiku once per described job outside ai_places (yes, no or unclear; only no hides; about $0.70 a month); it sets `core.job.restriction`, and the email and the tracker leave it out
-(`config.hidden_reason`; the tracker's Show hidden jobs brings it back). Claude's own restriction hides a job the same way, a score of 3 or
-lower hides it with `features.auto_hide`, and a status of yours shows it again. The describe step also hides a job whose page says it is closed (404, 410, Greenhouse's ?error=true, or "no longer available"). A job whose own posting has no text takes the text of the
-same job from another posting seen in the last 5 days. A job first seen over 30 days ago, or a company board's job its board
+(`config.hidden_reason`; the tracker's Show hidden jobs brings it back). With `features.scam_check` on, `job_radar/scam.py` `scam_reason` looks for a fee, network-marketing or trading-signals phrase (English and Arabic, not after a negation) in a job's title and description. It runs at transform and again in the eligibility step, once the description is there, and stores `core.job.restriction = 'scam: <phrase>'`, which hides the job like any restriction. Claude's own restriction hides a job the same way, a score of 3 or
+lower hides it with `features.auto_hide`, and a status of yours shows it again. The describe step also hides a job whose page says it is closed (404, 410, Greenhouse's ?error=true, or "no longer available"). A graded job's score has a band (`config.band`): 8-10 Strong, 5-7 Fair, 0-4 Weak; the emails show it as `Strong · Score 9/10`. transform also reads the address a posting tells you to send your application to (`job_radar/apply_email.py`) into `core.job.apply_email`; when a job has one, tailor writes `email.md` (the subject line, then the cover letter) next to the PDFs. It is a draft only: nothing is sent. A job whose own posting has no text takes the text of the
+same job from another posting seen in the last 7 days. A job first seen over 30 days ago, or a company board's job its board
 stopped listing 2 days ago (once the board was read again), is archived whole in `core.job_archive` (with Claude's score and why), then deleted with its raw postings, unless you noted or applied to it (`core.job_seen` keeps its key; `core.job_history`
 keeps a slim line for the Market page's trends). A job's key ignores the company's spacing, case, "and" and legal suffix.
 A board that suddenly drops all its postings as not for Egypt, or none where it used to drop half, is a WARNING (`core.extract_count`);
@@ -156,6 +163,21 @@ flowchart LR
     classDef ai fill:#ddd6fe,stroke:#6d28d9,color:#374151
     classDef error fill:#fecaca,stroke:#b91c1c,color:#374151
 ```
+
+## The inbox, in the daily run
+
+`collect_inbox` stores every email of the last 14 days of every mailbox in `MAILBOXES` (All Mail and Spam, read-only) in `core.mail`.
+A mailbox that fails (wrong app password, a dropped connection) is a WARNING and the others are still read; every mailbox failing,
+or none configured, fails the step. `review_inbox` runs right after it and reads every email for what it needs from Omar, with no
+one to ask: plain rules first (a test or assessment, an interview, an offer, with the due day parsed from the text; a rejection,
+a confirmation, a job alert, a tool mail and one-time codes need nothing), then a model for the rest (free models first, Claude
+last, temperature 0, an answer checked against a schema, the email treated as data). An email no model could read stays unreviewed
+with a WARNING and is tried again the next run. Due days go to `core.deadline` (the Today page) and
+`output/reviews/inbox-<day>.md` lists everything open. So one run needs no manual mail pass.
+
+After each step `job_radar/checks.py` asks whether the result is believable (every mailbox has recent mail; no overdue task;
+today added jobs) and prints `WARNING check ...`, so a green step with an empty result shows as `warn`. A job stays 30 days
+(`KEEP_DAYS`); the roles are in `settings.yaml` (Data Instructor, Data Engineer, BI Developer, Data Analyst; no AI roles).
 
 ## Every hour: your applications
 
@@ -220,13 +242,13 @@ minutes: the gaps between emails (random, 2 to 10 minutes) are only real if tick
 |---|---|---|
 | `schema` | `settings.yaml`, `sql/schema.sql` | `core.company`, `core.skill`, the `mart` views |
 | `extract_*` (12) | the sources | `raw.job_posting`, `core.extract_count`; `extract_email` also `core.email_seen` |
-| `transform` | `raw.job_posting` | `core.job` (with `apply_url`), `core.job_history`, `core.job_seen` (the keys of jobs removed after 30 days or closed), `core.job_archive` (those jobs whole) |
+| `transform` | `raw.job_posting` | `core.job` (with `apply_url`, `apply_email` and a `scam:` restriction), `core.job_history`, `core.job_seen` (the keys of jobs removed after 30 days or closed), `core.job_archive` (those jobs whole) |
 | `describe` | the jobs' pages | `core.job.description` |
 | `match_skills` | `core.job`, `core.cv` | `core.job_skill`, `core.cv_skill`, `core.job.years_required` |
-| `eligibility` | `core.job`, its raw posting, Claude Haiku | `core.job.restriction`, `core.job.eligibility_at` (a barred job is hidden, not deleted) |
+| `eligibility` | `core.job`, its raw posting, Claude Haiku | `core.job.restriction` (also `scam: ...` with `features.scam_check`), `core.job.eligibility_at` (a barred job is hidden, not deleted) |
 | `embed` | `core.job`, `core.cv`, a local Ollama model | `core.job_vector`, `core.cv_vector`, `core.job.cv_similarity` |
 | `grade_claude` | `core.job`, `core.cv`, your last 30 clicks | `core.claude_grade` (a grade older than your newest CV upload is overwritten), `core.job.years_required` when the text gave none, a phone push |
-| `tailor` | `core.claude_grade` scoring 8+ | `output/applications/<day>/` (md, html, PDFs), `core.application` as saved |
+| `tailor` | `core.claude_grade` scoring 8+ | `output/applications/<day>/` (md, html, PDFs, and `email.md` when the job has `apply_email`), `core.application` as saved |
 | `check_extracts` | the tasks' states | nothing: it fails the run when `schema` or an extract did not succeed |
 | `track_applications` | Gmail, read-only; `core.mail` (every stored email, Spam too) | `core.application_email`, `core.application`, `output/followups/`, `output/interviews/` |
 | `outreach_send` (every 5 min) and `outreach_replies` (hourly), DAGs `job_radar_outreach` and `job_radar_outreach_replies` | `output/outreach/*.md` drafts, `data/contacts.csv`, `core.suppression`; Gmail All Mail, read-only | dry run: `output/outreach/outbox/*.eml`, `core.outreach_send` (mode `dry_run`); live: the same row, then Gmail; replies: `core.suppression`, `core.outreach_pause` |
@@ -275,12 +297,13 @@ flowchart TD
 | LinkedIn's search words, places, jobs a run | `settings.yaml` (linkedin), `APIFY_TOKEN` in `.env` | the next Apify run, at most one every `every_hours` (20) |
 | the social hiring posts (X, Reddit): their search phrases, the freshness window, what a post must say | `settings.yaml` (`apify.boards.x` and `.reddit`: `input.searchTerms`, `posts.fresh_days`), the rules in `job_radar/sources/social.py` | the next Apify run (one a day, `apify.every_hours`): only a post that says someone is hiring, names a role of yours and gives a company, an apply link or a contact is stored; each run's log line counts what it dropped and why and prints its cost (Apify's own figure), and the collect ends with one spend line |
 | an inbox, an app password, Gmail | `.env` | `docker compose up -d` (the containers read `.env` when they start) |
-| a site that shows a bot check or needs a login | run `scripts/open_blocked.py` (or `/job-radar` starts it) | your session is saved in `output/sessions/` and used by the next run |
+| a site that shows a bot check or needs a login | run `scripts/open_blocked.py` (or `/career` starts it) | your session is saved in `output/sessions/` and used by the next run |
 | add a job source | a function in the module of its group in `job_radar/sources/` (`egypt.py`, `gulf.py`, `remote.py`, `boards.py`, `companies.py`, `inbox.py`) that asks through `get()` / `fetch()` from `base.py` and returns `row(...)` rows; add it to an `extract_*` step in `job_radar/steps.py` (a new step also goes in `__main__.py` STEPS and `dags/job_radar.py`) | a saved sample in `tests/fixtures/` and a test in `tests/test_sources.py`; a row in [scraping-plan.md](scraping-plan.md) |
 | how fast one site is asked | `GAP` in `job_radar/sources/base.py` | 1 second unless named there |
 | the email's look | `job_radar/digest.py` | the next email |
 | a table or a view | `sql/schema.sql` | applied at the start of every collect |
 | the tracker | `tracker/app.py` (the pages in `tracker/app_pages/`, shared data and filters in `tracker/common.py`) | refresh the page |
+| what a Haiku session may run, or a `RESULT`/`NEXT` verdict | `job_radar/radar.py` (verdicts are pure functions, `tests/test_radar.py`), skill `.claude/skills/radar-haiku/SKILL.md`, [run-policy.md](run-policy.md) | the next `radar` command |
 | what a step did last, or what Claude cost | the tracker's Last run page, or `core.step_run` | each step's latest run, 14 days of Claude dollars and failures, this month's total |
 
 Before a change goes in: `.venv\Scripts\python -m pytest tests` (29 tests, no network, about 10 seconds): the rate limits,

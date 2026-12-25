@@ -7,7 +7,7 @@ PY=python; [ -x .venv/Scripts/python ] && PY=.venv/Scripts/python; [ -x .venv/bi
 # once staged). On a pass it is written to .git/gate-pass, which .githooks/pre-push needs before main is pushed.
 index=$(mktemp); cp "$(git rev-parse --git-path index)" "$index"
 tree=$(GIT_INDEX_FILE="$index" git add -u 2>/dev/null && GIT_INDEX_FILE="$index" git write-tree); rm -f "$index"
-echo "== tests"; $PY -m pytest tests -q
+echo "== tests"; $PY -m pytest tests -q -n 4  # pip install pytest pytest-xdist; 4 workers: a 6-worker run on a busy laptop timed a test out
 echo "== idempotency"; $PY scripts/idempotency_check.py
 echo "$tree" > "$(git rev-parse --git-path gate-pass)"
 echo "GATE: PASS"

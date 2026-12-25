@@ -30,8 +30,9 @@ def offline(monkeypatch):
 
 def pages(asked: list):
     def get(url, **params):
-        asked.append((url, params.get("page")))
-        return Saved(f"joblyin_page{params['page']}.html")
+        page = params.get("page", 1)  # page 1 is asked with no ?page= (the site answers 500 to ?page=1)
+        asked.append((url, page))
+        return Saved(f"joblyin_page{page}.html")
     return get
 
 
@@ -72,3 +73,18 @@ def test_extract_egypt_reads_joblyin_after_wuzzuf_and_tanqeeb(monkeypatch):
     monkeypatch.setattr(steps, "extract", lambda conn, *functions: called.extend(f.__name__ for f in functions))
     steps.extract_egypt(None)
     assert called == ["wuzzuf", "tanqeeb", "joblyin"]
+
+
+def test_joblyin_keeps_page_1_when_its_page_2_answers_500(monkeypatch, capsys):
+    import requests
+
+    def get(url, **params):
+        if params.get("page", 1) > 1:
+            response = requests.Response()
+            response.status_code = 500
+            raise requests.HTTPError("500 Server Error", response=response)
+        return Saved("joblyin_page1.html")
+
+    monkeypatch.setattr(egypt, "get", get)
+    assert egypt.joblyin()  # page 1's jobs stay
+    assert "WARNING" not in capsys.readouterr().out

@@ -201,6 +201,8 @@ def run(conn, name: str, step) -> None:
     try:
         with redirect_stdout(out):
             step(conn)
+            from . import checks  # the result is checked while the step's own lines are still being kept
+            checks.verify(conn, name)
     except Exception as e:
         error = f"{type(e).__name__}: {e}"[:500]
         raise

@@ -20,6 +20,6 @@ def test_collect_inbox_is_a_step_that_runs_the_inbox_collect(monkeypatch):
 def test_the_daily_run_collects_the_inbox_behind_schema():
     """One of the tasks behind schema (the extracts list), so run_failed watches it like the others."""
     source = DAG.read_text(encoding="utf-8")
-    inbox = 'extracts.append(step("collect_inbox", execution_timeout=timedelta(seconds=900)))'
+    inbox = 'collected = step("collect_inbox", execution_timeout=timedelta(seconds=900))'
     assert inbox in source
     assert source.index(inbox) < source.index('step("schema", retries=2, retry_delay=timedelta(seconds=60)) >> extracts')

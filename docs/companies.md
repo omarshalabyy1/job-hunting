@@ -105,7 +105,7 @@ there, then run the script. The tracker's Companies page shows how each site was
 | QNB | [qnb.sniperhire.net](https://qnb.sniperhire.net/) | careers page (platform found on the first read) |  |
 | Rabbit | [www.rabbitmart.com](https://www.rabbitmart.com/careers/) | careers page (platform found on the first read) |  |
 | Raya | [fa-ewrh-saasfaprod1.fa.ocs.oraclecloud.com](https://fa-ewrh-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/RayaCareers/jobs?location=Egypt&locationId=300000000462184&locationLevel=country&mode=location) | Oracle Cloud page |  |
-| Robusta | [apply.workable.com](https://apply.workable.com/robusta/) | Workable, public API |  |
+| Robusta | [apply.workable.com](https://apply.workable.com/robustagroup/) | Workable, public API |  |
 | Rology | [rology.ai](https://rology.ai/careers/) | careers page (platform found on the first read) |  |
 | SAP | [careers.sap.com](https://careers.sap.com/search/?q=&locationsearch=Egypt) | careers page (platform found on the first read) |  |
 | Si-Ware Systems | [siwaresystems.recruitee.com](https://siwaresystems.recruitee.com/) | Recruitee, public API |  |

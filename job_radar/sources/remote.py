@@ -17,14 +17,38 @@ from ..config import EXTRACT_SECONDS, KEYWORDS, RELOMOTE_PAGES, REMOTE_OPEN_TO, 
 from .base import Held, changed, get, held, hold, relative_date, row, since, time_left, week
 
 
+def hackernews() -> list[dict]:
+    """Hacker News' monthly "Who is hiring?" thread, through Algolia's public API: a top comment whose first line,
+    "Company | Role | Place | ...", names one of your roles and where or how the work is done. The whole month's thread is
+    read; a job stored before is not stored twice."""
+    stories = get("https://hn.algolia.com/api/v1/search_by_date", tags="story,author_whoishiring", hitsPerPage=10).json()["hits"]
+    thread = next((s for s in stories if s["title"].startswith("Ask HN: Who is hiring")), None)
+    if not thread:
+        changed("hackernews", "no hiring thread found")
+        return []
+    rows = []
+    for c in get(f"https://hn.algolia.com/api/v1/items/{thread['objectID']}").json()["children"]:
+        text = c.get("text") or ""
+        head = " ".join(BeautifulSoup(text.split("<p>")[0], "html.parser").get_text().split())
+        company, *parts = [p.strip() for p in head.split("|")]
+        title = next((p for p in parts if kept(p)), None)
+        location = ", ".join(p for p in parts if p != title and (re.search(r"remote|hybrid|on-?site", p, re.I) or place_of(p)))
+        if title and location and not company.upper().startswith("SEEKING"):  # SEEKING WORK is a person, not a job
+            remote = re.search("remote", location, re.I) and not re.search("hybrid", location, re.I)
+            rows.append(row("hackernews", None, title, company, location, f"https://news.ycombinator.com/item?id={c['id']}",
+                            c["created_at"][:10], BeautifulSoup(text, "html.parser").get_text(" ", strip=True),
+                            {"is_remote": bool(remote)}))
+    return rows
+
+
 def himalayas() -> list[dict]:
     """Himalayas' search API: remote jobs open to someone in Egypt, newest first, per keyword."""
     rows, read = [], 0
     for keyword in KEYWORDS:
-        for offset in range(0, 100, 20):
+        for page in range(1, 6):  # 20 a page; the API ignores offset=
             try:
                 jobs = get("https://himalayas.app/jobs/api/search", q=keyword, country="EG", sort="recent",
-                           offset=offset).json()["jobs"]
+                           page=page).json()["jobs"]
                 read += len(jobs)
             except Held as e:  # keep what the searches before it found
                 held("himalayas", e)
@@ -35,7 +59,8 @@ def himalayas() -> list[dict]:
                     rows.append(row("himalayas", "Remote", j["title"], j["companyName"],
                                     ", ".join(j["locationRestrictions"]) or "Worldwide",
                                     j["applicationLink"], posted, j["description"], j))
-            if not jobs or str(datetime.fromtimestamp(int(jobs[-1]["pubDate"]), timezone.utc).date()) < since():
+            # not strictly newest first: stop only at a page with nothing from the window
+            if not jobs or str(datetime.fromtimestamp(max(int(j["pubDate"]) for j in jobs), timezone.utc).date()) < since():
                 break
             time.sleep(1)
     if not read:
@@ -108,7 +133,7 @@ def jobgether() -> list[dict]:
 
 
 # Remote Rocketship's job title pages (it has no page for Power BI)
-ROCKETSHIP_TITLES = ("data-engineer", "analytics-engineer", "bi-developer", "business-intelligence-developer", "data-analyst",
+ROCKETSHIP_TITLES = ("data-engineer", "bi-developer", "business-intelligence-developer", "data-analyst",
                      "ai-engineer", "machine-learning-engineer", "data-scientist")
 
 
@@ -342,7 +367,8 @@ def dailyremote() -> list[dict]:
         for card in cards:
             link, pill = card.select_one(".lst-card__title a"), card.select_one(".lst-card__meta .lst-pill")
             byline = card.select(".lst-card__byline span")
-            posted = relative_date(byline[-1].get_text(strip=True)) if byline else None
+            when = card.select_one(".lst-card__posted[data-posted]")  # the time is an attribute since 2026-11
+            posted = relative_date(when["data-posted"] if when else byline[-1].get_text(strip=True)) if when or byline else None
             if not link or not posted or str(posted) < since():
                 past_window = past_window or bool(posted)
                 continue

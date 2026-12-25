@@ -1,0 +1,2 @@
+We are hiring a Data Engineer at Acme Analytics in Cairo.
+Send your CV to jobs@acme-analytics.com. SQL and Airflow required.

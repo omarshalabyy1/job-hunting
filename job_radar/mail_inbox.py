@@ -81,29 +81,66 @@ def store(conn, mails: list[dict]) -> int:
     return new
 
 
-def collect(conn, days: int = 14) -> None:
-    since = (date.today() - timedelta(days=days)).strftime("%d-%b-%Y")
-    for user, password in accounts().items():
-        found = {}
-        with imaplib.IMAP4_SSL("imap.gmail.com") as imap:
-            imap.login(user, password)
-            for folder, name in FOLDERS.items():
-                if imap.select(name, readonly=True)[0] != "OK":
-                    print(f"WARNING mail_inbox: {user}: folder {folder} could not be opened")
-                    continue
-                for uid in imap.uid("search", None, "SINCE", since)[1][0].split():
+IMAP_SECONDS = 60  # a socket that says nothing for this long is an error, not a hang that eats the step's 900 s
+
+
+def read_mailbox(user: str, password: str, since: str) -> tuple[dict, int, list[str]]:
+    """({message id: mail} of every folder, emails that could not be read, warnings) of one mailbox, read-only (BODY.PEEK).
+    A folder that will not open or one email that will not read is counted and the rest goes on; a login or connection
+    error is raised, for collect to say and go on with the next mailbox."""
+    found, unreadable, warnings = {}, 0, []
+    with imaplib.IMAP4_SSL("imap.gmail.com", timeout=IMAP_SECONDS) as imap:
+        imap.login(user, password)
+        for folder, name in FOLDERS.items():
+            if imap.select(name, readonly=True)[0] != "OK":
+                warnings.append(f"WARNING mail_inbox: {user}: folder {folder} could not be opened")
+                continue
+            for uid in imap.uid("search", None, "SINCE", since)[1][0].split():
+                try:
                     typ, data = imap.uid("fetch", uid, "(BODY.PEEK[])")
                     if typ == "OK" and data and isinstance(data[0], tuple):
                         if mail := parse(data[0][1], user, folder):
                             found.setdefault(mail["message_id"], mail)
-        print(f"mail_inbox: {user}: {len(found)} emails read, {store(conn, list(found.values()))} new")
-    conn.commit()
+                    else:
+                        unreadable += 1
+                except (imaplib.IMAP4.error, ValueError, TypeError, UnicodeError):  # one bad email, not a lost mailbox
+                    unreadable += 1
+    return found, unreadable, warnings
+
+
+def collect(conn, days: int = 14) -> None:
+    """Every mailbox, one after the other: a mailbox that fails (wrong app password, a dropped connection) is a WARNING and the
+    others are still read; each mailbox's emails are committed as soon as they are read. Every mailbox failing, or none
+    configured, fails the step. The last line is the total, which is what the run log keeps."""
+    since = (date.today() - timedelta(days=days)).strftime("%d-%b-%Y")
+    boxes = accounts()
+    if not boxes:
+        raise RuntimeError("mail_inbox: no Gmail account in MAILBOXES (or GMAIL_USER) in .env; no mail was read")
+    failed, read, new = [], 0, 0
+    for user, password in boxes.items():
+        try:
+            found, unreadable, warnings = read_mailbox(user, password, since)
+        except (imaplib.IMAP4.error, OSError) as e:  # login refused, timeout, reset: this mailbox only
+            print(f"WARNING mail_inbox: {user}: not read ({type(e).__name__}: {e})"[:300])
+            failed.append(user)
+            continue
+        for line in warnings:
+            print(line)
+        added = store(conn, list(found.values()))
+        conn.commit()
+        read, new = read + len(found), new + added
+        print(f"mail_inbox: {user}: {len(found)} emails read, {added} new" + (f", {unreadable} unreadable" if unreadable else ""))
+        if unreadable:
+            print(f"WARNING mail_inbox: {user}: {unreadable} email(s) could not be read")
+    if len(failed) == len(boxes):
+        raise RuntimeError(f"mail_inbox: every mailbox failed ({', '.join(failed)}); check the app passwords in MAILBOXES")
+    print(f"mail_inbox: {len(boxes) - len(failed)} of {len(boxes)} mailboxes, {read} emails read, {new} new")
 
 
 def unreviewed(conn) -> list[dict]:
     """The emails not read for what they need from you yet, oldest first."""
     cur = conn.execute("SELECT mailbox, message_id, folder, received_at, sender, subject, body FROM core.mail"
-                       " WHERE reviewed_at IS NULL ORDER BY received_at")
+                       " WHERE reviewed_at IS NULL ORDER BY received_at, mailbox, message_id")
     return [dict(zip(("mailbox", "message_id", "folder", "received_at", "sender", "subject", "body"), row)) for row in cur.fetchall()]
 
 

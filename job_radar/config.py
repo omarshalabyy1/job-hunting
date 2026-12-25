@@ -8,11 +8,11 @@ from pathlib import Path
 import yaml
 from dotenv import load_dotenv
 
-HOURS_OLD = 24  # every run looks back this far: a run after the laptop was asleep or off backfills the last day
-KEEP_DAYS = 5  # a job posted (else first seen) longer ago is archived (core.job_archive) and deleted by transform, unless you noted or applied to it (Omar, 2026-10-29; was 30)
+HOURS_OLD = int(os.environ.get("HOURS_OLD") or 24)  # every run looks back this far: a run after the laptop was asleep or off backfills the last day; HOURS_OLD=168 in the environment catches up a longer outage by hand (a week)
+KEEP_DAYS = 30  # a job posted (else first seen) longer ago is archived (core.job_archive) and deleted by transform, unless you noted or applied to it (Omar, 2026-12-22: 30 days; 7 hid jobs still worth applying to)
 # the AI steps (eligibility, embed, grade), the descriptions shared between postings and the raw postings look back
 # this far: a job is judged once, in its first days; raw postings not seen again for this long are deleted
-WORK_DAYS = 5
+WORK_DAYS = 7
 # a job read from a company board's full list of open jobs (source '<ats>-board') that the board stopped listing this
 # many days ago is closed: transform deletes it before KEEP_DAYS
 CLOSED_AFTER_DAYS = 2
@@ -96,9 +96,9 @@ NOT_REMOTE = r"hybrid|on-?site|in[- ]office|\b(not|non|no)[- ]remote"
 ONSITE_PLACES = {HOME}
 EXPERIENCE = SETTINGS["experience"]
 SCHEDULE = SETTINGS["schedule"]
-# job pages never fetched: LinkedIn (its jobs come only from your alert emails) and Daily Remote (290 pages tried,
-# 0 descriptions found, 2026-10-11: it hides them)
-NO_FETCH = r"linkedin\.com|dailyremote\.com"
+# job pages never fetched: LinkedIn (its jobs come only from your alert emails), Daily Remote (290 pages tried,
+# 0 descriptions found, 2026-10-11: it hides them) and a job's link to its own alert email in Gmail (no page to read)
+NO_FETCH = r"linkedin\.com|dailyremote\.com|mail\.google\.com"
 
 # companies whose jobs are starred and listed first, from any source (with every company in core.company)
 TARGET_COMPANIES = words(SETTINGS["your_companies"])
@@ -183,15 +183,23 @@ def is_target(company: str) -> bool:
     return re.search(TARGET_COMPANIES, company, re.I) is not None
 
 
+def band(score: int | None) -> str | None:
+    """How strong a match Claude's score is: 8-10 strong, 5-7 fair, 0-4 weak, None when not graded."""
+    if score is None:
+        return None
+    return "strong" if score >= 8 else "fair" if score >= 5 else "weak"
+
+
 def hidden_reason(status: str, restriction: str | None, score, features: dict = FEATURES, years=None) -> str | None:
     """Why the email and the tracker leave a job out, as the switches stand now, or None: only a job with no
-    status of yours ('new'). Its restriction hides it with features.eligibility alone; 'score N' (3 or lower)
+    status of yours ('new'). Its restriction hides it with features.eligibility alone (a "scam:" one, with features.scam_check); 'score N' (3 or lower)
     hides it with features.auto_hide and features.grade both on; 'asks N+ years' hides it when it asks
     experience.hide_min_years or more. Read at run time, so a switch turned off stops
     hiding on the next run and turned on hides again; the facts themselves (mart.job_status) are never changed."""
     if status != "new":
         return None
-    if isinstance(restriction, str) and restriction and features["eligibility"]:  # pandas gives NaN for none
+    if isinstance(restriction, str) and restriction and (
+            features["eligibility"] or restriction.startswith("scam:") and features.get("scam_check")):  # pandas gives NaN for none
         return restriction
     if years is not None and years == years and years >= EXPERIENCE["hide_min_years"]:  # years == years: not NaN
         return f"asks {int(years)}+ years"

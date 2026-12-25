@@ -878,3 +878,11 @@ def test_reasons_lists_only_the_nonzero_counts():
     from job_radar.config import reasons
     assert reasons(closed=2, thrown_away=0, time_ran_out=3) == " (closed 2, time ran out 3)"
     assert reasons(closed=0) == ""
+
+
+def test_apply_url_of_a_forwarded_post_is_the_link_the_post_states():
+    payload = {"extracted": {"apply_url": "https://acme.example/careers/1"}}
+    assert steps.apply_url("forwarded", payload) == "https://acme.example/careers/1"
+    assert steps.apply_url("forwarded", {"extracted": {"apply_url": None}}) is None
+    assert steps.apply_url("forwarded", {}) is None
+    assert steps.apply_url("greenhouse", payload) is None

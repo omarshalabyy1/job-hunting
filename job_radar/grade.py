@@ -64,7 +64,7 @@ def recent_clicks(conn) -> list[tuple]:
     return conn.execute(
         "SELECT j.title || ' at ' || j.company || ' -> ' || a.status, a.status = ANY(%s) FROM core.application a"
         " JOIN core.job j USING (job_id) WHERE a.status <> 'new' AND NOT (a.status = 'saved' AND coalesce(a.note, '') LIKE 'draft ready%%')"
-        " ORDER BY a.updated_at DESC LIMIT 30",
+        " ORDER BY a.updated_at DESC, a.job_id LIMIT 30",
         (list(PICKED),)).fetchall()
 
 
@@ -74,8 +74,8 @@ def replies(conn) -> list[tuple]:
     return conn.execute(
         "SELECT j.title || ' at ' || j.company || ' -> ' || e.kind, e.kind <> 'rejected' FROM (SELECT DISTINCT ON (job_id)"
         " job_id, kind, received_at FROM core.application_email WHERE job_id IS NOT NULL"
-        " AND kind IN ('interview', 'offer', 'hired', 'rejected') ORDER BY job_id, received_at DESC) e"
-        " JOIN core.job j USING (job_id) ORDER BY e.received_at DESC LIMIT 30").fetchall()
+        " AND kind IN ('interview', 'offer', 'hired', 'rejected') ORDER BY job_id, received_at DESC, message_id) e"
+        " JOIN core.job j USING (job_id) ORDER BY e.received_at DESC, e.job_id LIMIT 30").fetchall()
 
 
 def system_blocks(cvs: list[tuple], clicks: list[tuple], eligibility: bool, answers: list[tuple] = ()) -> list[dict]:

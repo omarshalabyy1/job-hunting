@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import json
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 
+import requests
 from bs4 import BeautifulSoup
 
 from ..config import EXTRACT_SECONDS, HOURS_OLD, TANQEEB_PAGES, TANQEEB_SITES, kept, place_of
-from .base import BROWSER, Held, changed, fetch, get, held, relative_date, row, since, time_left
+from .base import BROWSER, Held, changed, fetch, get, held, relative_date, rendered, row, since, time_left, waiting
 
 
-WUZZUF_HOURS = 3 * HOURS_OLD  # three days: a run that came late or was missed (the laptop was off) still finds the
+WUZZUF_HOURS = min(3 * HOURS_OLD, 7 * 24)  # three days: a run that came late or was missed (the laptop was off) still finds the
 # postings of the days it missed, which are on the site for weeks and which no later run would read. Free to re-read:
 # a posting already stored only has its last_seen moved (steps.load), and Wuzzuf's three days are about 170 jobs
 # (Egypt's Friday and Saturday are quiet), one page more than one day's 130.
@@ -37,7 +39,8 @@ def wuzzuf() -> list[dict]:
     rows, cutoff, oldest = [], None, None
     reported, read, pages, no_details = None, 0, 0, 0
     stopped = "page limit"  # what ends the loop when nothing else did
-    for start in range(0, WUZZUF_PAGES * 50, 50):
+    start, waits = 0, 0
+    while start < WUZZUF_PAGES * 50:
         if time_left(EXTRACT_SECONDS) < 60:  # Tanqeeb comes after it in the same step
             stopped = "time budget"
             break
@@ -57,12 +60,18 @@ def wuzzuf() -> list[dict]:
             companies = {hit["id"]: ({f["name"]: f["value"] for f in hit["attributes"].get("computedFields", [])}
                                      .get("company_name") or [""])[0].strip() for hit in hits}
             ids, jobs = list(companies), []
-            for i in range(0, len(ids), 20):
+            for i in range(0, len(ids), 50):
                 time.sleep(1)
-                jobs += fetch("GET", "https://wuzzuf.net/api/job", params={"filter[other][ids]": ",".join(ids[i:i + 20])},
+                jobs += fetch("GET", "https://wuzzuf.net/api/job", params={"filter[other][ids]": ",".join(ids[i:i + 50])},
                               headers=api, timeout=30).json().get("data", [])
-        except Held as e:  # keep what the pages before it found
-            held("wuzzuf", e)
+        except Held as e:
+            # its 429 asks for about a minute: wait it out and ask for the same page again, three times at most
+            wait = waiting("wuzzuf.net")
+            if waits < 3 and 0 < wait <= 90 and time_left(EXTRACT_SECONDS) > wait + 60:
+                waits += 1
+                time.sleep(wait + 1)
+                continue
+            held("wuzzuf", e)  # keep what the pages before it found
             stopped = "held"
             break
         read, pages, no_details = read + len(ids), pages + 1, no_details + len(ids) - len(jobs)
@@ -85,6 +94,7 @@ def wuzzuf() -> list[dict]:
         if not recent:  # newest first: a page with nothing from the window ends it
             stopped = "window"
             break
+        start += 50
         time.sleep(1)
     wuzzuf_report(reported, read, pages, oldest, stopped, len(rows), no_details)
     return rows
@@ -109,6 +119,10 @@ def wuzzuf_report(reported: int | None, read: int, pages: int, oldest: datetime 
               f"the {WUZZUF_HOURS}-hour window was not read to its end; kept {kept_rows}")
 
 
+# the container renders two pages at once faster than three (measured 2026-12-23: 14 pages in 94 s, against 139 s)
+RENDERS = threading.Semaphore(2)
+
+
 def tanqeeb() -> list[dict]:
     """Tanqeeb, which gathers Wuzzuf, Bayt, Forasna, NaukriGulf, GulfTalent ... for Egypt and the
     Gulf: its job pages by field (TANQEEB_PAGES), newest first, each card's title,
@@ -120,8 +134,21 @@ def tanqeeb() -> list[dict]:
     def read_site(site: str, place: str) -> list[dict]:
         rows = []
         for page in TANQEEB_PAGES:
-            soup = BeautifulSoup(get(f"https://{site}.tanqeeb.com/s/jobs/{page}", order_by="most_recent").text,
-                                 "html.parser")
+            if time_left(EXTRACT_SECONDS) < 30:  # room left for Joblyin and the load
+                print(f"tanqeeb: time budget reached, {site}'s other pages wait for the next run")
+                break
+            url = f"https://{site}.tanqeeb.com/s/jobs/{page}"
+            r = get(url, order_by="most_recent")
+            # 202 is AWS WAF's bot check (from 2026-12): a real browser passes it
+            html = r.text
+            if getattr(r, "status_code", 200) == 202:
+                try:
+                    with RENDERS:
+                        html = rendered(f"{url}?order_by=most_recent")
+                except Exception as e:  # one slow page must not lose the others
+                    print(f"WARNING tanqeeb: {url}: {e!r}"[:300])
+                    continue
+            soup = BeautifulSoup(html, "html.parser")
             links = soup.select("a.search-job-title-link")
             if not links:
                 changed("tanqeeb", f"no job cards on {site}.tanqeeb.com/s/jobs/{page}")
@@ -155,9 +182,15 @@ def joblyin() -> list[dict]:
             break
         try:
             # the bytes: its Content-Type names no charset, so requests would read its UTF-8 as Latin-1 (its <meta> says UTF-8)
-            soup = BeautifulSoup(get("https://joblyin.com/jobs", page=page).content, "html.parser")
+            # page 1 has no ?page=: the site answers 500 to every ?page=N (2026-11-24); /jobs alone gives the 10 newest
+            soup = BeautifulSoup(get("https://joblyin.com/jobs", **({"page": page} if page > 1 else {})).content, "html.parser")
         except Held as e:  # keep what the pages before it found
             held("joblyin", e)
+            break
+        except requests.HTTPError as e:
+            if page == 1:
+                raise
+            print(f"joblyin: page {page} answered {e.response.status_code} (its own pagination is broken), the first {page - 1} read")
             break
         cards = soup.select("article.job-card")
         if not cards and page == 1:

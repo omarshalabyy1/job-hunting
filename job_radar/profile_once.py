@@ -38,7 +38,7 @@ def main() -> int:
         return 1
     with connect() as conn:
         skills = [r[0] for r in conn.execute("SELECT skill FROM core.cv_skill GROUP BY skill ORDER BY count(*) DESC, skill LIMIT 50")]
-        label, cv_text = conn.execute("SELECT label, text FROM core.cv ORDER BY uploaded_at DESC LIMIT 1").fetchone()
+        label, cv_text = conn.execute("SELECT label, text FROM core.cv ORDER BY uploaded_at DESC, label LIMIT 1").fetchone()
     assert len(skills) <= 50 and len("".join(skills)) <= 1000, "skills break the site's limits"
     assert 0 < len(cv_text) <= 100000, "cv_text is empty or over the site's limit"
     try:

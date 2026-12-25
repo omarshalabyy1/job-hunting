@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 250" width="1000" height="250" role="img" aria-label="A day with job-radar, Cairo time: at 12pm Airflow collects, ranks and has Claude grade and draft Egypt's best jobs, then sends both emails, at about 12:30pm. Every hour it reads your mailbox, read-only, for news on your applications. /job-radar in Claude Code, at any time, is where you review, tailor and apply; nothing is sent without your yes.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 250" width="1000" height="250" role="img" aria-label="A day with job-radar, Cairo time: at 12pm Airflow collects, ranks and has Claude grade and draft Egypt's best jobs, then sends both emails, at about 12:30pm. Every hour it reads your mailbox, read-only, for news on your applications. /career in Claude Code, at any time, is where you review, tailor and apply; nothing is sent without your yes.">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0B1220"/>
@@ -21,7 +21,7 @@
 
   <rect width="1000" height="250" rx="22" fill="url(#bg)"/>
   <text x="50" y="52" class="title">A day with job-radar</text>
-  <text x="50" y="76" class="sub">Cairo time. One run grades and drafts Egypt&#8217;s jobs, then both emails; /job-radar whenever you want.</text>
+  <text x="50" y="76" class="sub">Cairo time. One run grades and drafts Egypt&#8217;s jobs, then both emails; /career whenever you want.</text>
 
   <!-- the day: 12am to 12am, x = 70 + 35.83 per hour -->
   <line x1="70" y1="150" x2="930" y2="150" stroke="#334155" stroke-width="2"/>
@@ -82,6 +82,6 @@
   <path class="any" d="M70 200 H378"/>
   <path class="any" d="M622 200 H930"/>
   <rect x="380" y="186" width="240" height="28" rx="14" fill="#0F172A" stroke="#22C55E" stroke-opacity="0.7"/>
-  <text x="500" y="205" class="label" text-anchor="middle" style="fill:#4ADE80">/job-radar &#183; Claude, any time</text>
+  <text x="500" y="205" class="label" text-anchor="middle" style="fill:#4ADE80">/career &#183; Claude, any time</text>
   <text x="500" y="234" class="note" text-anchor="middle">A run takes about 15 minutes; each job reaches you once; nothing is sent without your yes.</text>
 </svg>

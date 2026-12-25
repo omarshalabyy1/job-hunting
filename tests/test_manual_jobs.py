@@ -1,6 +1,6 @@
 """Jobs Claude scraped by hand for one site are stored like any source's postings, once each."""
 from job_radar import manual_jobs
-from test_steps import conn  # noqa: F401  (conn is the warehouse fixture)
+from test_steps import RolledBack, conn  # noqa: F401  (conn is the warehouse fixture; steps.load commits, RolledBack keeps it out of the test database)
 
 JOBS = [
     {"title": "Data Engineer", "company": "Acme", "location": "Cairo, Egypt", "job_url": "https://acme.test/jobs/1", "date_posted": "2026-11-09",
@@ -15,9 +15,9 @@ def count(conn):
 
 
 def test_postings_are_stored_under_manual_site_once_each(conn):
-    manual_jobs.add(conn, "zztest", JOBS)
+    manual_jobs.add(RolledBack(conn), "zztest", JOBS)
     assert count(conn) == 2
-    manual_jobs.add(conn, "zztest", JOBS)  # a second scrape of the same page adds nothing
+    manual_jobs.add(RolledBack(conn), "zztest", JOBS)  # a second scrape of the same page adds nothing
     assert count(conn) == 2
     assert conn.execute("SELECT title, company, location, searched_for, payload->>'scraped_by' FROM raw.job_posting"
                         " WHERE source = 'manual:zztest' AND job_url = 'https://acme.test/jobs/1'").fetchone() == (

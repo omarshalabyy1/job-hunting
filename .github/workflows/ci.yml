@@ -1,4 +1,4 @@
-# The tests, on every pull request and every push to main: the same `python -m pytest tests -q` as check.sh's first step.
+# The tests, on every pull request and every push to main: the same tests as check.sh's first step, one worker per core.
 # check.sh stays the local gate: its second step, scripts/idempotency_check.py, reads real board rows, so it is not run here.
 # The database tests need a Postgres: a throwaway one that ends with the run (tests/conftest.py makes its own database in
 # it from sql/schema.sql). Its password is not a secret. Two tests in tests/test_tailor.py render PDFs in Chromium.
@@ -46,7 +46,7 @@ jobs:
           cache-dependency-path: requirements.txt
       - name: Install
         run: |
-          pip install -r requirements.txt pytest  # pytest is not in requirements.txt: the app does not run it
+          pip install -r requirements.txt pytest pytest-xdist  # not in requirements.txt: the app does not run them
           python -m playwright install --with-deps chromium
       - name: Tests
-        run: python -m pytest tests -q
+        run: python -m pytest tests -q -n auto

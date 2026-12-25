@@ -1,5 +1,5 @@
 """publish: copy the warehouse's jobs, and Omar's Claude grades of them, to the Neon database behind the website.
-Every job but Remotive's, Himalayas' and the site's own email jobs goes, Omar's (in_scope) and website-only alike, with
+Every job but Remotive's, Himalayas', a forwarded post (source 'forwarded'), a social post (source 'social:...') and the site's own email jobs goes, Omar's (in_scope) and website-only alike, with
 the wide columns Neon has (radarak-column-spec.md sections 1 and 6) and, for a board job (source '...-board'), only the first 600
 characters of its description. Three more published sets, each skipped with one "WARNING publish: skipped: ..." line when Neon lacks the table:
 jobs.source_count (one row per source: its jobs on this run, listed or only counted, its credit line), jobs.skill_day (one row per
@@ -69,7 +69,7 @@ from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit, urlunsplit
 import psycopg
 
 BATCH = 500
-KEEP_DAYS = 5  # Neon holds jobs first seen in the last 5 days (the free tier's quota); the full history stays in the local warehouse
+KEEP_DAYS = 7  # Neon holds jobs first seen in the last 7 days (the free tier's quota); the full history stays in the local warehouse
 JOB = ("job_id", "title", "company", "location", "place", "role", "source", "job_url", "apply_url",
        "company_size", "years_required", "restriction", "posted_at", "first_seen", "description")
 # The wide columns, in jobs.job's order (radar-web/db/schema.sql); each is published only when Neon's jobs.job has it.
@@ -81,6 +81,7 @@ TRACKS = ("Data & Analytics", "AI & Machine Learning", "Software Engineering", "
 # How the warehouse's value becomes Neon's, where they differ (core.job has no credit column).
 WIDE_SQL = {
     "description": "CASE WHEN source LIKE '%%-board' THEN left(description, 600) ELSE description END",
+    "restriction": "CASE WHEN restriction LIKE 'scam:%%' THEN NULL ELSE restriction END",  # a scam flag stays on the laptop
     "countries": "coalesce(countries, '{}')", "regions": "coalesce(regions, '{}')",
     "salary_min_usd": "CASE WHEN salary_plausible THEN salary_min_usd END", "salary_max_usd": "CASE WHEN salary_plausible THEN salary_max_usd END",
     "salary_min_eur": "CASE WHEN salary_plausible THEN salary_min_eur END", "salary_max_eur": "CASE WHEN salary_plausible THEN salary_max_eur END",
@@ -178,6 +179,15 @@ def remap(cur, keys: dict) -> None:
     print(f"remapped {len(moves)} jobs to natural-key ids")
 
 
+MAX_KEY = 600  # Neon's check on jobs.job.job_key: 1 to 600 characters; one row over it fails the whole publish (2026-11-22)
+
+
+def split_by_key(jobs: list) -> tuple[list, list]:
+    """(jobs Neon accepts, jobs whose job_key, the last column, is empty or over MAX_KEY): the second list is skipped with a warning."""
+    ok = [row for row in jobs if 1 <= len(row[-1]) <= MAX_KEY]
+    return ok, [row for row in jobs if not 1 <= len(row[-1]) <= MAX_KEY]
+
+
 def upsert(cur, table: str, columns: tuple, key: tuple, rows: list) -> int:
     """Insert the rows, in batches; a row there already is updated only if a column differs. Returns the rows changed."""
     rest = [c for c in columns if c not in key]
@@ -255,8 +265,9 @@ def publish_once(conn) -> None:
     # All the wide columns are read; those Neon's jobs.job lacks are dropped below, once Neon is open.
     wide = JOB + WIDE
     jobs = conn.execute(f"SELECT {', '.join(WIDE_SQL.get(c, c) + ' AS ' + c for c in wide)}, job_key FROM core.job"
-                        " WHERE source NOT IN ('remotive', 'himalayas')"
+                        " WHERE source NOT IN ('remotive', 'himalayas', 'forwarded')"  # a forwarded post is Omar's own pick
                         " AND source NOT LIKE 'email:%%'"  # 'email:...' is the site's private email-job namespace
+                        " AND source NOT LIKE 'social:%%'"  # a post from someone else's page
                         # Only recent jobs go (the prune below deletes older ones on Neon), by the source's posted_at: a job
                         # pruned from Neon and found again by a fresh GitHub warehouse gets a new first_seen, not a new
                         # posted_at, so it is not published (and pushed) again as new. Gmail alert jobs ('email') always go.
@@ -264,6 +275,12 @@ def publish_once(conn) -> None:
                         " ORDER BY job_id", (list(TRACKS), KEEP_DAYS)).fetchall()
     if not jobs:
         raise RuntimeError(f"publish: no job in core.job posted in the last {KEEP_DAYS} days; Neon is left untouched")
+    jobs, skipped = split_by_key(jobs)
+    if skipped:
+        print(f"WARNING publish: {len(skipped)} job(s) not published, job_key empty or over Neon's {MAX_KEY} characters "
+              f"(job_id {', '.join(str(row[0]) for row in skipped[:10])}); a parse that put a paragraph in the title or a very long link in the key")
+    if not jobs:
+        raise RuntimeError("publish: every job had a key Neon refuses; Neon is left untouched")
     # A Gmail alert job (source 'email', owner-only on Neon) goes with clean links (clean_url); a link that cannot be
     # unwrapped goes as it is, so the job stays (Omar's choice: keep these jobs, never prune them for a link).
     src, job_url, apply_url = (wide.index(c) for c in ("source", "job_url", "apply_url"))
@@ -284,7 +301,8 @@ def publish_once(conn) -> None:
     grades = conn.execute("SELECT job_id, score, cv, reason, restriction, graded_at FROM core.claude_grade").fetchall()
     # One row per source: its jobs on this run, listed unless Remotive or Himalayas, its credit line; counted_at is the day (idempotent within it).
     counts = conn.execute(f"SELECT source, count(*)::integer, source NOT IN ('remotive', 'himalayas'), {WIDE_SQL['credit']},"
-                          " date_trunc('day', now()) FROM core.job WHERE source NOT LIKE 'email:%%' GROUP BY source ORDER BY source").fetchall()
+                          " date_trunc('day', now()) FROM core.job WHERE source NOT LIKE 'email:%%' AND source <> 'forwarded' AND source NOT LIKE 'social:%%'"
+                          " GROUP BY source ORDER BY source").fetchall()
     days = conn.execute("SELECT day, skill, jobs, total_jobs FROM core.skill_day WHERE skill IN (SELECT skill FROM core.skill)"
                         " ORDER BY day, skill").fetchall()
     startups = conn.execute(f"SELECT {', '.join(STARTUP_SQL.get(c, c) + ' AS ' + c for c in STARTUP)} FROM core.startup ORDER BY domain").fetchall()
@@ -363,7 +381,7 @@ def publish_once(conn) -> None:
         email = os.environ.get("OWNER_EMAIL", "").strip()
         owner = cur.execute("SELECT user_id FROM app.app_user WHERE is_owner").fetchone()
         if not owner and email:
-            owner = cur.execute("SELECT user_id FROM app.app_user WHERE lower(email) = lower(%s) ORDER BY created_at LIMIT 1", (email,)).fetchone()
+            owner = cur.execute("SELECT user_id FROM app.app_user WHERE lower(email) = lower(%s) ORDER BY created_at, user_id LIMIT 1", (email,)).fetchone()
         if owner:
             sent_grades = fresh("grade", {g[0]: (owner[0], *g) for g in grades}, published, record)
             unchanged_grades = len(grades) - len(sent_grades)

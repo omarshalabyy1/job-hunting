@@ -1,5 +1,5 @@
 <p align="center">
-  <img width="100%" src="docs/mental-model.svg" alt="The mental model: job-radar is a scout that works for you. 1 Sweep, the scout walks the job market: 28 sources at 12pm. 2 Sift, it keeps only what fits you: your roles, places and level in settings.yaml. 3 Merge, one card per job, never twice. 4 Rank, best first, in your inbox. 5 Act, you decide and your coach helps: the tracker and Claude's /job-radar.">
+  <img width="100%" src="docs/mental-model.svg" alt="The mental model: job-radar is a scout that works for you. 1 Sweep, the scout walks the job market: 28 sources at 12pm. 2 Sift, it keeps only what fits you: your roles, places and level in settings.yaml. 3 Merge, one card per job, never twice. 4 Rank, best first, in your inbox. 5 Act, you decide and your coach helps: the tracker and Claude's /career.">
 </p>
 
 # 👣 job-radar, in baby steps
@@ -18,7 +18,7 @@ Think of job-radar as **a scout that works for you**. Five stations, always in t
 | 2 | 🟢 **Sift** | It keeps only what fits you | your rules in `settings.yaml`: roles, places, level; onsite only in Cairo or Giza, remote anywhere else |
 | 3 | 🟠 **Merge** | One card per job, never twice | the warehouse: every posting lands in `raw`, each job becomes one row in `core`, even when three boards carry it |
 | 4 | 🟣 **Rank** | The best first, delivered to your inbox | your skills are matched; two emails right after the collect, junior to senior, your companies first |
-| 5 | ✅ **Act** | You decide; your coach helps | the tracker to mark what you apply to, and Claude's `/job-radar` to review, tailor and apply |
+| 5 | ✅ **Act** | You decide; your coach helps | the tracker to mark what you apply to, and Claude's `/career` to review, tailor and apply |
 
 And five things to remember about where things live:
 
@@ -26,7 +26,7 @@ And five things to remember about where things live:
 - **`.env` is your secrets.** Passwords stay on your laptop and never go to GitHub.
 - **The warehouse is its memory.** It remembers every job it has seen, so nothing comes twice.
 - **Airflow is its clock.** It wakes the scout on time, even if you forget.
-- **Claude Code is its coach, by hand.** When you type `/job-radar`, it passes checks and logins
+- **Claude Code is its coach, by hand.** When you type `/career`, it passes checks and logins
   with you (saved for the clock's runs), repairs a source that stopped, and helps you apply.
 
 The machine behind the scout, in four pictures (the two ways to run, where the jobs come from,
@@ -177,14 +177,16 @@ In Claude Code, type:
 
 | You type | What happens |
 |---|---|
-| `/job-radar` | runs a collect now, then grades your best 15 new matches A to F against your CV |
-| `/job-radar review` | the same review, without a collect |
-| `/job-radar apply <job>` | a tailored CV, a cover letter and interview notes for that job, then help with the form |
-| `/job-radar emails` | sends both emails now |
+| `/career` | runs a collect now, then grades your best 15 new matches A to F against your CV |
+| `/career review` | the same review, without a collect |
+| `/career apply <job>` | a tailored CV, a cover letter and interview notes for that job, then help with the form |
+| `/career emails` | sends both emails now |
 
-Every collect, Claude already scores the jobs closest to your CV and drafts Egypt's 8+ ones: tailor writes cv.md, cv.html, cover-letter.md, cover-letter.html, notes.md and two one-page PDFs (CV and cover letter) to `output/applications/<day>/<company>-<title>/` for up to 5 jobs a run scoring 8+ in ai_places, and marks them saved ('draft ready <day>'); the Ready to apply page shows them. A draft that names a gap is thrown away and written again next run; a CV PDF over one page or with a lost link stays in its folder unmarked and turns the task red. About $0.07 a draft. `/job-radar` is
+Every collect, Claude already scores the jobs closest to your CV and drafts Egypt's 8+ ones: tailor writes cv.md, cv.html, cover-letter.md, cover-letter.html, notes.md and two one-page PDFs (CV and cover letter) to `output/applications/<day>/<company>-<title>/` for up to 5 jobs a run scoring 8+ in ai_places, and marks them saved ('draft ready <day>'); the Ready to apply page shows them. A draft that names a gap is thrown away and written again next run; a CV PDF over one page or with a lost link stays in its folder unmarked and turns the task red. About $0.07 a draft. `/career` is
 where you review and finish them. Claude grades only jobs that have a description; LinkedIn pages are never opened,
-so paste the description in `/job-radar` to get a grade.
+so paste the description in `/career` to get a grade.
+
+**On Haiku, to save your Claude limit:** say "radar haiku" (skill `radar-haiku`). It runs `.venv/Scripts/python -m job_radar.radar status`, `run`, `wait`, `review`, `tailor <id>`, `add` (jobs Claude found by hand) `apply` (a preview, never a submit) or `inbox` (emails that need you, overdue first). Every command ends with `RESULT:` and the one `NEXT:` step; on FAIL or STOP it stops and tells you what it printed. Rules: [docs/run-policy.md](docs/run-policy.md).
 
 What to expect, step by step:
 

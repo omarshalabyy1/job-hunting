@@ -32,20 +32,25 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from . import fx, runlog, sources
+from .sources.base import HELD_NOW
 from .applications import cairo_today, due_now, track_applications  # noqa: F401  (track_applications: its own DAG, python -m job_radar track_applications)
-from .config import (BOARD_HOSTS, CLOSED_AFTER_DAYS, COMPANY_SECONDS, DESCRIBE_SECONDS, MARKET_SECONDS, EXTRACT_SECONDS, REREAD_HOURS, FEATURES, HOME, HOURS_OLD, KEEP_DAYS, NO_FETCH, OUTPUT,
+from .config import (ALERT_RANK, BOARD_HOSTS, CLOSED_AFTER_DAYS, COMPANY_SECONDS, DESCRIBE_SECONDS, MARKET_SECONDS, EXTRACT_SECONDS, REREAD_HOURS, FEATURES, HOME, HOURS_OLD, KEEP_DAYS, NO_FETCH, OUTPUT,
                      ROLE_LABEL, ROOT, SEEN_DAYS, WORK_DAYS,
                      NOT_REMOTE, SETTINGS, above_entry, hidden_reason, in_reach, is_target, place_of, reasons, role_of, too_senior)
+from .apply_email import apply_email
 from .digest import digest, send, subject
 from .eligibility import eligibility, not_for_egypt  # noqa: F401  (python -m job_radar eligibility)
 from .embed import embed  # noqa: F401  (python -m job_radar embed)
 from .grade import grade_claude  # noqa: F401  (python -m job_radar grade_claude)
 from . import outreach_send as outreach_sender
+from . import review_inbox as review_inbox_module
+from .contacts import find_contacts  # noqa: F401  (python -m job_radar find_contacts)
 from .outreach import outreach_drafts  # noqa: F401  (python -m job_radar outreach_drafts)
 from .publish import publish  # noqa: F401  (python -m job_radar publish)
 from .check_applications import check_applications  # noqa: F401  (python -m job_radar check_applications)
 from . import mail_inbox
 from .publish_applications import publish_applications  # noqa: F401  (python -m job_radar publish_applications)
+from .scam import scam_reason
 from .tech import is_tech_role
 from .tailor import tailor  # noqa: F401  (python -m job_radar tailor)
 
@@ -73,6 +78,32 @@ def schema(conn) -> None:
             [{"name": c["name"], "link": c.get("link"), "starred": c.get("starred", True), "remote": c.get("remote", False)}
              for c in companies])
     conn.commit()
+
+
+# the role names settings.yaml once had and no longer has (2026-11-22: the AI roles went); a stored job under one of them is moved
+RETIRED_ROLES = ("AI & Data Engineer", "AI Engineer (NLP, LLM, agents, RAG)", "AI Engineer", "Data and AI roles")
+
+
+def relabel_roles(cur, jobs: dict) -> int:
+    """A stored job keeps the rank and role it had when it became yours, and the upsert never rewrites them, so a change of
+    the settings.yaml roles has to be carried over here. Only jobs under a role name of settings.yaml or a RETIRED one: a job with
+    another label (a tech family, "Other") is left exactly as it is. 1. A role that still exists: its rank as it is now (the emails
+    group by rank). 2. A retired role's job that a recent posting (`jobs`, this run) fits to a role of yours: that role. 3. The rest of
+    them leave your jobs, unless you acted on one (a status past 'new'): that stays, as "Other" (core.job.role is NOT NULL).
+    Returns the rows changed."""
+    label_rank = {label: rank for rank, label in ROLE_LABEL.items()}
+    changed = 0
+    cur.execute("UPDATE core.job j SET role_rank = m.rank FROM unnest(%s::text[], %s::smallint[]) AS m(label, rank)"
+                " WHERE j.in_scope AND j.role = m.label AND j.role_rank <> m.rank", (list(label_rank), list(label_rank.values())))
+    changed += cur.rowcount
+    for key, job in jobs.items():
+        if job["in_scope"] and job["rank"] and job["role"]:
+            cur.execute("UPDATE core.job SET role_rank = %s, role = %s WHERE job_key = %s AND role = ANY(%s)",
+                        (job["rank"], job["role"], key, list(RETIRED_ROLES)))
+            changed += cur.rowcount
+    cur.execute("UPDATE core.job j SET role_rank = 0, role = 'Other', in_scope = EXISTS (SELECT 1 FROM core.application a"
+                " WHERE a.job_id = j.job_id AND a.status <> 'new') WHERE j.role = ANY(%s)", (list(RETIRED_ROLES),))
+    return changed + cur.rowcount
 
 
 def load(conn, name: str, rows: list[dict], wide: bool = False, record: bool = True) -> tuple[int, int]:
@@ -126,7 +157,7 @@ SILENT_DAYS = 7  # days in a row with no posting at all, since its last, before 
 # tied to the USA or Europe, checked 2026-11-08) are Omar's choice too (2026-11-08). Wuzzuf, Tanqeeb and GulfTalent were on this
 # list too; Omar asked on 2026-11-10 that every source be verified, so a dead one now warns (Egypt's own boards never go silent).
 EMPTY_BY_DESIGN = {"remoteco", "dubizzle", "naukrigulf", "remotive", "workingnomads", "arbeitnow", "weworkremotely",
-                   "relomote", "startup_jobs", "ycombinator", "jobicy"}
+                   "relomote", "startup_jobs", "ycombinator", "jobicy", "hackernews"}
 
 
 def drop_warning(conn, board: str, postings: int, dropped: int, judged: bool = True) -> str | None:
@@ -150,7 +181,7 @@ def drop_warning(conn, board: str, postings: int, dropped: int, judged: bool = T
         "SELECT coalesce(sum(postings), 0), coalesce(sum(dropped), 0) FROM core.extract_count"
         " WHERE board = %s AND day BETWEEN current_date - 7 AND current_date - 1", (board,)).fetchone()
     conn.commit()
-    if postings == 0 and before > 0:
+    if postings == 0 and before > 0 and not any(board.startswith(s) for s in HELD_NOW):  # held is said by its own line
         return f"{board}: 0 postings today, {before} in the last 7 days - has the board changed, or does it block us?"
     if postings == 0 and board not in EMPTY_BY_DESIGN and ":" not in board:
         quiet = conn.execute(
@@ -219,7 +250,7 @@ def extract_remote(conn) -> None:
     def hireeing():
         return sources.hireeing(seen_hireeing)
 
-    extract(conn, sources.himalayas, sources.weworkremotely, sources.relomote, sources.remotive, sources.remoteok,
+    extract(conn, sources.himalayas, sources.hackernews, sources.weworkremotely, sources.relomote, sources.remotive, sources.remoteok,
             sources.jobicy, sources.workingnomads, sources.arbeitnow, sources.dailyremote, sources.inclusivelyremote,
             sources.hiringcafe, sources.remotejobs, sources.jobgether, sources.remoterocketship, remoteco, hireeing)  # the two that read until the time is up, last
 
@@ -234,7 +265,7 @@ def extract_egypt(conn) -> None:
 
 
 def extract_gulf(conn) -> None:
-    extract(conn, sources.naukrigulf, sources.gulftalent, sources.dubizzle)
+    extract(conn, sources.naukrigulf, sources.gulftalent, sources.dubizzle, sources.founditgulf)
 
 
 def extract_workable(conn) -> None:
@@ -444,7 +475,7 @@ def extract_email(conn) -> None:
     7 days (one with jobs is known by its raw postings too)."""
     conn.execute("DELETE FROM core.email_seen WHERE seen_at < now() - interval '7 days'")
     seen = {r[0] for r in conn.execute(
-        "SELECT payload->>'message_id' FROM raw.job_posting WHERE source = 'email'"
+        "SELECT payload->>'message_id' FROM raw.job_posting WHERE source IN ('email', 'forwarded')"
         " UNION SELECT message_id FROM core.email_seen")}
     empty: set[str] = set()
 
@@ -460,7 +491,7 @@ def extract_email(conn) -> None:
 
 
 # where a posting's own time is, by source: an ISO time, or Unix seconds or milliseconds
-POSTED_KEYS = ("posted_at", "publishedAt", "pubDate", "pub_date", "publication_date", "first_published", "postedDate",
+POSTED_KEYS = ("posted_at", "postedAt", "publishedAt", "pubDate", "pub_date", "publication_date", "first_published", "postedDate",
                "posted_date_ts", "LatestPostedDate", "created", "createdAt", "created_at", "first_seen", "liveStartAt",
                "published_at")
 
@@ -522,9 +553,13 @@ def salary(payload: dict) -> dict | None:
 def apply_url(source: str, payload: dict) -> str | None:
     """The employer's or original board's own page for a job, when the source's payload gives one (Indeed's
     job_url_direct, freehire's url when its own source is not himalayas or adzuna, the link inside a social hiring post
-    (sources/social.py)): else None, and the job's job_url stays the link (for a post, the post itself)."""
-    url = (payload.get("job_url_direct") if source == "indeed" else payload.get("url") if source == "freehire"
-           else payload.get("apply_link") if source in ("apify:x", "apify:reddit") else None)
+    (sources/social.py), the link a forwarded post states (post_job)): else None, and the job's job_url stays the link (for
+    a post, the post itself)."""
+    if source == "forwarded":  # the link the post itself states (post_job)
+        url = (payload.get("extracted") or {}).get("apply_url")
+    else:
+        url = (payload.get("job_url_direct") if source == "indeed" else payload.get("url") if source == "freehire"
+               else payload.get("apply_link") if source in ("apify:x", "apify:reddit") else None)
     return url if isinstance(url, str) and url.startswith("http") and not any(h in url for h in BOARD_HOSTS) else None
 
 
@@ -647,11 +682,12 @@ def transform(conn) -> None:
 
     def left_out(p: dict, rank: int | None, place: str) -> str | None:
         """Why this posting is not a job in your scope (the first rule it fails), or None."""
-        if not (rank and place and p["job_url"]):
+        forwarded = p["source"] == "forwarded"  # a post Omar picked himself: no role or place check
+        if not (p["job_url"] and (rank and place or forwarded)):
             return "no role"
         if too_senior(p["title"]) or above_entry(rank, p["title"]):
             return "too senior"
-        if not in_reach(place, p["location"] or "", p["title"], bool(p["is_remote"]), p["description"] or ""):
+        if not forwarded and not in_reach(place, p["location"] or "", p["title"], bool(p["is_remote"]), p["description"] or ""):
             return "not in reach"
         if FEATURES["eligibility"] and not_for_egypt(p["source"], p["location"] or "", place, p["payload"]):
             return "barred"
@@ -673,7 +709,7 @@ def transform(conn) -> None:
         # a job not yours has rank 0 and your role's name when its title has one, else its tech role family (SQL)
         job = jobs.setdefault(key, {
             "key": key, "title": clean_title(p["title"]), "company": p["company"], "location": clean_location(p["location"], place),
-            "place": place, "source": p["source"], "job_url": p["job_url"], "rank": 0 if reason else rank,
+            "place": place, "source": p["source"], "job_url": p["job_url"], "rank": 0 if reason else rank or ALERT_RANK,
             "role": ROLE_LABEL[rank] if rank else None, "in_scope": not reason, "last_seen": p["last_seen"],
             "date_posted": p["date_posted"], "apply_url": apply_url(p["source"], p["payload"]),
             "target": (is_target(p["company"]) or yours.search(p["company"]) is not None
@@ -688,7 +724,7 @@ def transform(conn) -> None:
         if reason:
             continue
         if not job["in_scope"]:  # a posting of it is yours: the job is yours, with this posting's role and place
-            job.update(in_scope=True, rank=rank, role=ROLE_LABEL[rank], place=place, location=clean_location(p["location"], place),
+            job.update(in_scope=True, rank=rank or ALERT_RANK, role=ROLE_LABEL.get(rank), place=place, location=clean_location(p["location"], place),
                        source=p["source"], job_url=p["job_url"])
         if place == "Remote" and job["place"] != "Remote":  # found by a remote search too: a remote
             # job, shown with that remote listing's location and link
@@ -700,6 +736,8 @@ def transform(conn) -> None:
             sizes.setdefault(letters(p["company"]), size)
     for job in jobs.values():
         job["company_size"] = sizes.get(letters(job["company"]))
+        job["apply_email"] = apply_email(job["description"])
+        job["restriction"] = scam_reason(job["title"], job["description"]) if FEATURES.get("scam_check") else None
         job.update(job.pop("salary") or dict.fromkeys(("salary_min", "salary_max", "salary_currency", "salary_period")))
     # a key deleted, then deleted or posted again within SEEN_DAYS, is not stored again (one not seen longer is a new opening)
     deleted = {key for (key,) in conn.execute("SELECT job_key FROM core.job_seen WHERE seen_on >= current_date - %s",
@@ -709,11 +747,11 @@ def transform(conn) -> None:
         cur.executemany("""
             INSERT INTO core.job AS j (job_key, title, company, location, place, source, job_url, role_rank, role,
                                        target_company, date_posted, description, first_seen, posted_at, company_size, apply_url,
-                                       salary_min, salary_max, salary_currency, salary_period, in_scope, last_seen)
+                                       salary_min, salary_max, salary_currency, salary_period, in_scope, last_seen, restriction, apply_email)
             VALUES (%(key)s, %(title)s, %(company)s, %(location)s, %(place)s, %(source)s, %(job_url)s, %(rank)s,
                     coalesce(%(role)s, core.role_family(%(title)s)), %(target)s, %(date_posted)s, %(description)s,
                     %(first_seen)s, %(posted_at)s, %(company_size)s, %(apply_url)s, %(salary_min)s, %(salary_max)s,
-                    %(salary_currency)s, %(salary_period)s, %(in_scope)s, %(last_seen)s)
+                    %(salary_currency)s, %(salary_period)s, %(in_scope)s, %(last_seen)s, %(restriction)s, %(apply_email)s)
             ON CONFLICT (job_key) DO UPDATE SET
                 in_scope = j.in_scope OR EXCLUDED.in_scope,
                 first_seen = CASE WHEN EXCLUDED.in_scope AND NOT j.in_scope THEN EXCLUDED.first_seen ELSE j.first_seen END,
@@ -728,6 +766,11 @@ def transform(conn) -> None:
                 posted_at = coalesce(j.posted_at, EXCLUDED.posted_at),
                 company_size = coalesce(EXCLUDED.company_size, j.company_size),
                 description = coalesce(j.description, EXCLUDED.description),
+                restriction = CASE WHEN j.restriction IS NULL THEN EXCLUDED.restriction
+                                   WHEN j.restriction LIKE 'scam:%%' AND (j.description IS NULL OR j.description = EXCLUDED.description)
+                                   THEN EXCLUDED.restriction  -- a scam flag is recomputed only from the text transform judged, not a later description
+                                   ELSE j.restriction END,
+                apply_email = coalesce(j.apply_email, EXCLUDED.apply_email),
                 target_company = j.target_company OR EXCLUDED.target_company,
                 place = CASE WHEN {moved} THEN EXCLUDED.place ELSE j.place END,
                 location = CASE WHEN {moved} THEN EXCLUDED.location ELSE j.location END,
@@ -746,6 +789,7 @@ def transform(conn) -> None:
             " ON CONFLICT (job_key) DO UPDATE SET last_seen = greatest(h.last_seen, EXCLUDED.last_seen),"
             " score = coalesce(EXCLUDED.score, h.score), place = EXCLUDED.place, closed_on = coalesce(h.closed_on, EXCLUDED.closed_on)",
             (list(jobs),))
+        relabeled = relabel_roles(cur, jobs)
         dropped = archive_and_delete(
             cur, "first_seen >= current_date - %s AND emailed_at IS NULL AND job_key <> ALL(%s)"
                  " AND NOT EXISTS (SELECT 1 FROM core.application a WHERE a.job_id = j.job_id)",
@@ -780,6 +824,8 @@ def transform(conn) -> None:
         cur.execute("DELETE FROM raw.job_posting WHERE last_seen < current_date - %s", (WORK_DAYS,))
     conn.commit()
     yours = sum(job["in_scope"] for job in jobs.values())
+    if relabeled:
+        print(f"transform: {relabeled} stored jobs took the rank and role settings.yaml gives now")
     print(f"transform: {len(postings)} postings -> {yours} jobs yours, {len(jobs) - yours} website only, {len(deleted)} deleted"
           f" before; removed: {dropped} out"
           f" of scope, {closed} closed, {aged} over {KEEP_DAYS} days; not yours: "
@@ -800,24 +846,43 @@ def closed_reason(url: str, text: str) -> str | None:
     return found.group(0).lower() if found else None
 
 
+# a site's home or its list of jobs, under an optional language
+LIST_PAGE = re.compile(r"(/[a-z]{2}([-_][a-z]{2})?)?(/(jobs?|careers?|search|job-search|vacancies|openings))?/?", re.I)
+
+
+def redirected_to_list(asked: str, got: str) -> bool:
+    """A job's page that sent you to a general list: the job's id (the address's last part, with a digit) is gone from the
+    address, and what is left is a home or jobs page, or a parent of the job's own path."""
+    a, g = urlsplit(asked), urlsplit(got)
+    job = a.path.rstrip("/").rsplit("/", 1)[-1]
+    if a == g or not re.search(r"\d", job) or job in got:
+        return False
+    return bool(LIST_PAGE.fullmatch(g.path)) or a.path.startswith(g.path.rstrip("/") + "/")
+
+
 SNIPPET = 300  # a description shorter than this is a board's snippet: the job's page is read for the whole text
 
 
 def describe(conn) -> None:
     """Read the page of each new job that came without a description, for its schema.org
-    JobPosting (Greenhouse, Lever, Workday, Workable ...); never a NO_FETCH page. Sites side by
+    JobPosting, and again each day the page of every open job of yours you have no status on, to see it is still open
+    (its stored text is kept). The text comes from schema.org's JobPosting (Greenhouse, Lever, Workday, Workable ...); never a NO_FETCH page. Sites side by
     side, each site's pages 1 second apart; a site that answers 429 is left alone for as long as it
     asks (sources.fetch), and every page left when the step's 60 seconds are up waits for the next run. A page that
     says the job is closed (closed_reason), or is gone (404, 410), hides the job like a restriction does.
     Your jobs first, then the website's (a job with no text lists no skills: 31% of the published on 2026-10-17); a
     board's short snippet (NaukriGulf's, under SNIPPET characters) is read in full too."""
     todo = conn.execute(
-        "SELECT job_id, job_url FROM core.job WHERE (description IS NULL OR length(description) < %s) AND described_at IS NULL"
-        " AND job_url LIKE 'http%%' AND job_url !~ %s AND first_seen >= current_date - %s"
-        " ORDER BY in_scope DESC, role_rank, job_id LIMIT 300", (SNIPPET, NO_FETCH, DAYS)).fetchall()
+        "SELECT job_id, job_url, new FROM (SELECT j.*, coalesce((description IS NULL OR length(description) < %s)"
+        " AND described_at IS NULL AND first_seen >= current_date - %s, false) AS new FROM core.job j) j"
+        " WHERE job_url LIKE 'http%%' AND job_url !~ %s AND (new OR in_scope AND restriction IS NULL AND job_url !~ 'indeed\\.com'"
+        " AND (described_at IS NULL OR described_at < now() - interval '20 hours')"
+        " AND NOT EXISTS (SELECT 1 FROM core.application a WHERE a.job_id = j.job_id))"
+        " ORDER BY new DESC, in_scope DESC, role_rank, job_id LIMIT 300", (SNIPPET, DAYS, NO_FETCH)).fetchall()
     by_site: dict[str, list] = defaultdict(list)
     closed: list[tuple] = []  # (why, job_id)
-    for job_id, url in todo:
+    new_ids = {job_id for job_id, _, new in todo if new}
+    for job_id, url, _ in todo:
         by_site[urlsplit(url).netloc].append((job_id, url))
 
     def read_site(jobs: list) -> list[tuple]:
@@ -836,7 +901,9 @@ def describe(conn) -> None:
                     closed.append(("page gone", job_id))
                     read.append((None, job_id))  # looked at: not asked again
                 continue  # any other error: not read, tried again next run
-            if why := closed_reason(r.url, r.text):
+            if getattr(r, "status_code", 200) == 202:  # a bot check, not the job's page: tried again next run
+                continue
+            if why := closed_reason(r.url, r.text) or (redirected_to_list(page_url(url), r.url) and "sent to the job list"):
                 closed.append((why, job_id))
             read.append((page_description(r.content), job_id))  # bytes: the page's own charset decides
         return read
@@ -844,14 +911,17 @@ def describe(conn) -> None:
     with ThreadPoolExecutor(8) as pool:
         read = [x for site in pool.map(read_site, by_site.values()) for x in site]
     with conn.cursor() as cur:
-        cur.executemany("UPDATE core.job SET description = coalesce(%s, description), described_at = now() WHERE job_id = %s", read)
+        cur.executemany("UPDATE core.job SET description = CASE WHEN length(description) >= %s THEN description"
+                        " ELSE coalesce(%s, description) END, described_at = now() WHERE job_id = %s",
+                        [(SNIPPET, text, job_id) for text, job_id in read])
         cur.executemany("UPDATE core.job SET restriction = 'no longer open: ' || %s WHERE job_id = %s AND restriction IS NULL", closed)
     conn.commit()
-    found = sum(text is not None for text, _ in read)
-    if len(todo) >= 10 and found * 10 < len(todo):  # a site that hides its text wastes the step every run
-        print(f"WARNING describe: only {found} of {len(todo)} pages gave a description - a site may hide it (config.NO_FETCH)")
-    print(f"describe: {found} of {len(todo)} descriptions found"
-          + reasons(page_gave_no_text=len(read) - found - sum(why == "page gone" for why, _ in closed), not_reached=len(todo) - len(read))
+    found = sum(text is not None for text, job_id in read if job_id in new_ids)  # the counts of text are the new pages' alone
+    no_text = sum(job_id in new_ids for _, job_id in read) - found - sum(why == "page gone" and job_id in new_ids for why, job_id in closed)
+    if len(new_ids) >= 10 and found * 10 < len(new_ids):  # a site that hides its text wastes the step every run
+        print(f"WARNING describe: only {found} of {len(new_ids)} pages gave a description - a site may hide it (config.NO_FETCH)")
+    print(f"describe: {found} of {len(new_ids)} descriptions found, {sum(job_id not in new_ids for _, job_id in read)} open pages checked"
+          + reasons(page_gave_no_text=no_text, not_reached=len(todo) - len(read))
           + (f", {len(closed)} jobs closed (hidden)" if closed else ""))
 
 
@@ -972,7 +1042,7 @@ def export_career_ops(conn) -> None:
     (folder / "pipeline.md").write_text(
         "# Pipeline\n\n" + "".join(f"- [ ] {url} | {company} | {title} | {place} | {skills} of your skills\n"
                                    for url, title, company, place, skills in jobs), encoding="utf-8")
-    cv = conn.execute("SELECT text FROM core.cv ORDER BY uploaded_at DESC LIMIT 1").fetchone()
+    cv = conn.execute("SELECT text FROM core.cv ORDER BY uploaded_at DESC, label LIMIT 1").fetchone()
     if cv:
         (folder / "cv.md").write_text(cv[0], encoding="utf-8")
     print(f"export_career_ops: {len(jobs)} jobs{' and your CV' if cv else ''} in {folder}")
@@ -1157,3 +1227,9 @@ def collect_inbox(conn) -> None:
     """The daily run's read of every mailbox (All Mail and Spam, the last 14 days, read-only) into core.mail, for the
     tracker's Inbox. What each email needs from you is still written by Claude in a session (mail_inbox export/import)."""
     mail_inbox.collect(conn)
+
+
+def review_inbox(conn) -> None:
+    """Right after collect_inbox: rules say what each new email needs from you (a test, an interview, an offer, with its due day)
+    and write the Inbox's action, the Today page's deadlines and output/reviews/inbox-<day>.md. No Claude."""
+    review_inbox_module.run(conn)

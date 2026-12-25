@@ -266,3 +266,37 @@ def test_the_github_run_leaves_source_counts_and_skill_days_to_the_laptop(monkey
     neon = publish_once(monkeypatch, [(1, "Python")])  # the laptop writes them, and prunes the counts
     assert sent(neon, "INSERT INTO jobs.source_count") and sent(neon, "INSERT INTO jobs.skill_day")
     assert sent(neon, "DELETE FROM jobs.source_count")
+
+
+def test_a_job_whose_key_neon_refuses_is_skipped_not_the_whole_publish():
+    from job_radar.publish import MAX_KEY, split_by_key
+    good, empty, long_ = (1, "a", "data engineer | acme"), (2, "b", ""), (3, "c", "x" * (MAX_KEY + 1))
+    assert split_by_key([good, empty, long_]) == ([good], [empty, long_])
+    assert split_by_key([(4, "d", "x" * MAX_KEY)])[0] == [(4, "d", "x" * MAX_KEY)]  # 600 is allowed
+
+
+class Recording(Warehouse):
+    """The Warehouse that keeps the SQL it was asked."""
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.sql = []
+
+    def execute(self, sql, params=None):
+        self.sql.append(sql)
+        return super().execute(sql, params)
+
+
+def test_forwarded_and_social_posts_are_never_published(monkeypatch):
+    """A forwarded post is Omar's own pick and a social post comes from someone else's page: neither goes to the public site."""
+    warehouse = Recording({1: "key one", 2: "key two"}, [])
+    publish_once(monkeypatch, [], warehouse=warehouse)
+    (sql,) = [s for s in warehouse.sql if "FROM core.job WHERE source NOT IN" in s]
+    assert "'forwarded'" in sql.split("NOT IN")[1].split(")")[0]
+    assert "source NOT LIKE 'social:%%'" in sql
+    (counts,) = [s for s in warehouse.sql if "GROUP BY source" in s]
+    assert "source <> 'forwarded'" in counts and "source NOT LIKE 'social:%%'" in counts  # nor counted as a source
+
+
+def test_a_scam_restriction_is_published_as_null():
+    assert "restriction LIKE 'scam:%%' THEN NULL ELSE restriction" in publish.WIDE_SQL["restriction"]

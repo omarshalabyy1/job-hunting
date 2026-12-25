@@ -59,7 +59,7 @@ def publish_applications(conn) -> None:
             " ON CONFLICT (message_id) DO UPDATE SET job_id = excluded.job_id WHERE t.job_id IS NULL AND excluded.job_id IS NOT NULL", rows)
         owner = cur.execute("SELECT user_id FROM app.app_user WHERE is_owner").fetchone()
         if not owner and os.environ.get("OWNER_EMAIL", "").strip():
-            owner = cur.execute("SELECT user_id FROM app.app_user WHERE lower(email) = lower(%s) ORDER BY created_at LIMIT 1",
+            owner = cur.execute("SELECT user_id FROM app.app_user WHERE lower(email) = lower(%s) ORDER BY created_at, user_id LIMIT 1",
                                 (os.environ["OWNER_EMAIL"].strip(),)).fetchone()
         moved = 0
         for job_id, (stage, first, subject, sender) in stages(rows, on_neon).items() if owner else ():

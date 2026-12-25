@@ -13,7 +13,7 @@
 # When it runs, Cairo time, 12-hour style: 11am, 7pm, "7:30pm" ... (the times of one line share
 # their minutes). Both emails (Egypt's jobs, and the remote jobs everywhere else) go right after
 # each collect. Claude grades that collect's Egypt jobs (ai_places, claude below) and your mailbox is read every hour for
-# your applications; /job-radar is where Claude works with you.
+# your applications; /career is where Claude works with you.
 schedule:
   collect: [12pm]                       # find new jobs, once a day (every source looks back a day)
 
@@ -23,6 +23,7 @@ features:
   eligibility: true         # on: hide jobs someone living in Cairo cannot legally take: the eligibility step reads the board's own
                             # "who can apply" field (Daily Remote, Remotive, Jobicy ...; the extracts never store a job that field bars), else asks Claude Haiku (claude-haiku-5-5, jobs
                             # outside ai_places with a description); the tracker and the emails leave them out (Show hidden jobs shows them)
+  scam_check: true          # on: hide a post that asks you to pay a fee, or sells network marketing or trading signals (core.job.restriction "scam: ...")
   auto_hide: true           # hide a job Claude scored 0-3 (needs grade on; a tracker toggle shows them); a restriction hides a job by eligibility alone
   top5: true                # "Top 5 today" at the top of each email
   follow_up: true           # "Follow up" reminders in the Egypt email
@@ -50,55 +51,43 @@ embeddings:
 # Sources left out, by the name their postings carry (job_radar/steps.py extract). sources_off: in every collect (a site
 # that refuses every client). sources_off_github: on GitHub Actions only (they answer the laptop but refuse GitHub's
 # servers with a 403, so Airflow's collect is the one that reads them).
-sources_off: [relomote]   # 403 to every client since late October 2026
+sources_off: [relomote, tanqeeb]   # relomote: 403 to every client since late October 2026. tanqeeb: a bot check (202), and Omar 2026-12-23: a site that refuses automated reading is left, not worked around
 sources_off_github: [tanqeeb, startup_jobs, gulftalent]
 
 # The jobs you want, in your order: the email lists them in this order, and a title takes the
-# first role it fits.
+# first role it fits (Data Instructor is first so "Power BI Trainer" is not taken as a BI job).
 #   search:      what Indeed and Bayt are searched for
 #   title_needs: the title must have one word from EACH list
 roles:
-  - name: AI & Data Engineer
-    search: [AI Data Engineer, Data AI Engineer, ML Data Engineer]
+  - name: Data Instructor
+    search: [Data Instructor, Data Trainer, Power BI Trainer, SQL Instructor, Data Analysis Instructor, Data Engineering Instructor]
     title_needs:
-      - [data]
-      - [ai, ml, genai, llm, llms, machine learning]
-      - [engineer*, developer*]
+      - [data*, analytics*, bi, business intelligence*, power bi*, powerbi*, sql, python, excel, etl, بيانات*]
+      - [instructor*, trainer*, teacher*, lecturer*, tutor*, "teaching assistant*", mentor*, coach*, facilitator*, مدرب*, مدرس*, محاضر*]
 
   - name: Data Engineer
-    search: [Data Engineer, ETL Developer, Analytics Engineer, Big Data, Data Integration, Data Warehouse,
-             Database Developer, Azure Data Engineer, Databricks]
+    search: [Data Engineer, Data Engineering, Analytics Engineer, Analytics Engineering, ETL Developer, Big Data, Data Integration,
+             Data Warehouse, Database Developer, Azure Data Engineer, Databricks, Junior Data Engineer, Senior Data Engineer]
     title_needs:
-      - [data engineer*, data integration*, data pipeline*, data platform*, data warehous*,
+      - [data engineer*, data engineering*, analytics engineering*, data integration*, data pipeline*, data platform*, data warehous*,
          data infrastructure*, data migration*, data modeler*, data modeller*, data developer*,
          data quality*, data governance*, dataops*, etl, elt, dwh, big data*, analytics engineer*,
          sql developer*, sql engineer*, database developer*, database engineer*, spark developer*,
          spark engineer*, databricks developer*, databricks engineer*, snowflake developer*,
          snowflake engineer*, informatica developer*, informatica engineer*, ssis developer*,
          ssis engineer*, talend developer*, talend engineer*, hadoop developer*, hadoop engineer*,
-         kafka developer*, kafka engineer*, مهندس بيانات*]
-
-  - name: AI Engineer (NLP, LLM, agents, RAG)
-    search: [AI Engineer, LLM Engineer, NLP Engineer, Machine Learning Engineer, GenAI Engineer, AI Developer,
-             Data Scientist, Generative AI, RAG]
-    entry_only: true              # interns and junior titles only (experience.entry words); others are too senior
-    generic_cv: generic-ai-intern # never tailored: the apply runner sends output/applications/<this>/ CV
-    title_needs:
-      - [ai, ml, mlops, llmops, nlp, llm, llms, genai, gen ai, generative ai, machine learning, deep learning,
-         computer vision, rag, agentic, conversational ai, chatbot, prompt, langchain, langgraph,
-         data scien*, ذكاء اصطناعي*, تعلم الآلة*]
-      - [engineer*, developer*, specialist*, scientist*, programmer*, researcher*, consultant*, intern*,
-         trainee*, مهندس*, مطور*, أخصائي*]
+         kafka developer*, kafka engineer*, data streaming engineer*, data automation engineer*, data management engineer*,
+         مهندس بيانات*]
 
   - name: BI Developer
-    search: [BI Developer, Power BI, Business Intelligence, Data Visualization, MIS Specialist, Reporting Developer]
+    search: [BI Developer, BI Engineer, Business Intelligence Engineer, Power BI, Business Intelligence, Data Visualization, MIS Specialist, Reporting Developer]
     title_needs:
-      - [bi, business intelligence*, power bi*, powerbi*, tableau*, qlik*, looker*, ssrs*, mis,
+      - [bi, bi engineer*, bi developer*, business intelligence*, power bi*, powerbi*, tableau*, qlik*, looker*, ssrs*, mis,
          data visualization*, data visualisation*, dashboard developer*, dashboard designer*,
          dashboard specialist*, dashboard engineer*, dashboard analyst*, dashboards developer*,
          dashboards designer*, dashboards specialist*, dashboards engineer*, dashboards analyst*,
          report developer*, report specialist*, report engineer*, reporting developer*,
-         reporting specialist*, reporting engineer*, ذكاء الأعمال*, باور بي*]
+         reporting specialist*, reporting engineer*, reporting solutions specialist*, ذكاء الأعمال*, باور بي*]
 
   - name: Data Analyst
     search: [Data Analyst, Reporting Analyst, Business Analyst, Analytics Specialist, Product Analyst]
@@ -106,15 +95,15 @@ roles:
       - [data analyst*, business analyst*, reporting analyst*, insight analyst*, insights analyst*,
          analytics analyst*, product analyst*, marketing analyst*, quantitative analyst*, data analysis*,
          data analytics*, analytics specialist*, analytics associate*, analytics executive*,
-         data specialist*, محلل بيانات*,
+         data specialist*, sales reporting*, محلل بيانات*,
          # titles the rule missed in Egypt (2026-11-14: PwC, IBM, Darsel, Property Finder, PepsiCo, DXC; Omar applied to four by hand)
          "data & analytics*", data and analytics*, data systems analyst*, data operations*, microsoft analytics*,
          analytics cloud*, analytics consultant*, marketing science analyst*, "strategy & operations analyst*",
          strategy and operations analyst*]
 
 # Searched as they are on the sources that take plain words (Himalayas, Workable, Jooble)
-search_words: [data engineer, analytics engineer, ETL developer, databricks, AI engineer, machine learning engineer,
-               NLP engineer, LLM engineer, generative AI, data scientist, BI developer, power bi, data analyst]
+search_words: [data engineer, data engineering, analytics engineer, ETL developer, databricks, BI engineer, BI developer,
+               power bi, data analyst, data instructor]
 
 # LinkedIn through an Apify Actor (APIFY_TOKEN in .env; skipped when empty): each word in each place,
 # posted in the last day, remote outside Egypt, in one run a collect. Each job costs $0.002 on Apify's
@@ -123,7 +112,7 @@ linkedin:
   max_jobs: 50
   # a run that worked holds the next for this many hours: a manual collect the same day costs nothing
   every_hours: 1
-  words: [data engineer, AI engineer, BI developer, data analyst]
+  words: [data engineer, analytics engineer, BI developer, data analyst, data instructor]
   places: {Egypt: Egypt, UAE: United Arab Emirates, Saudi Arabia: Saudi Arabia}
 
 # The website's hard boards and social hiring posts through Apify Actors (sources/apify.py, the extract_apify step), every
@@ -148,13 +137,13 @@ apify:
       actor: valig/linkedin-jobs-scraper
       max_items: 1000
       max_charge_usd: 0.3   # was 1 (2026-11-12): a run costs $0.10-0.17, and an account needs the cap plus the margin free to take it
-      input: {keywords: software OR data OR developer OR engineer, location: Egypt, datePosted: r604800, limit: 1000}  # 7 days: its 24-hour search gives 0 for Egypt (tested 2026-10-29); a link already stored is skipped
+      input: {keywords: data engineer OR analytics engineer OR ETL OR data warehouse OR databricks OR data pipeline, location: Egypt, datePosted: r604800, limit: 1000}  # 7 days: its 24-hour search gives 0 for Egypt (tested 2026-10-29); a link already stored is skipped. Data engineering words only (2026-12-10): "software OR data OR developer OR engineer" gave 296 of 312 postings that were not your roles, and the 16 that were are all in linkedin_egypt_bi's 19
     linkedin_gulf:
       enabled: false  # off 2026-11-12 (Omar): Apify money goes to the 4 Egypt LinkedIn searches only
       actor: valig/linkedin-jobs-scraper
       max_items: 1000
       max_charge_usd: 1
-      input: {keywords: data OR analytics OR AI OR BI, location: United Arab Emirates, datePosted: r604800, limit: 1000}
+      input: {keywords: data OR analytics OR BI OR instructor, location: United Arab Emirates, datePosted: r604800, limit: 1000}
     indeed:      # valig/indeed-jobs-scraper: $0.10 / 1k, 4.7 stars, 35k users
       enabled: false  # off 2026-11-12 (Omar): Apify money goes to the 4 Egypt LinkedIn searches only
       actor: valig/indeed-jobs-scraper
@@ -221,13 +210,13 @@ apify:
       actor: valig/linkedin-jobs-scraper
       max_items: 1000
       max_charge_usd: 1
-      input: {keywords: data OR analytics OR AI OR BI, location: Saudi Arabia, datePosted: r604800, limit: 1000}
+      input: {keywords: data OR analytics OR BI OR instructor, location: Saudi Arabia, datePosted: r604800, limit: 1000}
     linkedin_qatar:
       enabled: false  # off 2026-11-12 (Omar): Apify money goes to the 4 Egypt LinkedIn searches only
       actor: valig/linkedin-jobs-scraper
       max_items: 500
       max_charge_usd: 0.5
-      input: {keywords: data OR analytics OR AI OR BI, location: Qatar, datePosted: r604800, limit: 500}
+      input: {keywords: data OR analytics OR BI OR instructor, location: Qatar, datePosted: r604800, limit: 500}
     wellfound:   # blackfalcondata/wellfound-scraper: $3.00 / 1k (+$0.005 a run), 5 stars (tested 2026-10-29)
       enabled: false  # off 2026-11-12 (Omar): Apify money goes to the 4 Egypt LinkedIn searches only
       actor: blackfalcondata/wellfound-scraper
@@ -272,9 +261,8 @@ apify:
         searchTerms:            # English and Arabic, Egypt and remote; X reads up to ~500 characters a term
           - '(hiring OR "we''re hiring" OR "we are hiring") ("data engineer" OR "analytics engineer" OR "ETL developer") (Egypt OR Cairo OR Giza) -filter:retweets -filter:replies'
           - '(hiring OR "we''re hiring" OR "we are hiring") ("data analyst" OR "BI developer" OR "Power BI") (Egypt OR Cairo OR Giza) -filter:retweets -filter:replies'
-          - '(hiring OR "we''re hiring" OR "we are hiring") ("AI engineer" OR "ML engineer" OR "machine learning engineer" OR "LLM engineer" OR "data scientist") (Egypt OR Cairo) -filter:retweets -filter:replies'
-          - '(hiring OR "we''re hiring" OR "we are hiring") remote ("data engineer" OR "analytics engineer" OR "data analyst" OR "AI engineer" OR "ML engineer" OR "BI developer") -filter:retweets -filter:replies'
-          - '(مطلوب OR "نبحث عن" OR "فرصة عمل" OR "وظيفة شاغرة") ("مهندس بيانات" OR "محلل بيانات" OR "عالم بيانات" OR "ذكاء اصطناعي") -filter:retweets -filter:replies'
+          - '(hiring OR "we''re hiring" OR "we are hiring") remote ("data engineer" OR "analytics engineer" OR "data analyst" OR "BI engineer" OR "BI developer") -filter:retweets -filter:replies'
+          - '(مطلوب OR "نبحث عن" OR "فرصة عمل" OR "وظيفة شاغرة") ("مهندس بيانات" OR "محلل بيانات") -filter:retweets -filter:replies'
           - '(مطلوب OR "فرصة عمل" OR "للتقديم") ("data engineer" OR "data analyst" OR "Power BI" OR "BI developer") (مصر OR القاهرة OR الجيزة OR "عن بعد") -filter:retweets -filter:replies'
     reddit:      # harshmaur/reddit-scraper: $2.00 / 1k posts + $0.02 a run start (Apify Store, 2026-11-08)
       enabled: false  # off 2026-11-12 (Omar): Apify money goes to the 4 Egypt LinkedIn searches only
@@ -294,7 +282,6 @@ apify:
           - hiring data analyst Cairo
           - hiring data engineer remote
           - hiring data analyst remote
-          - hiring AI engineer remote
           - مطلوب مهندس بيانات
     indeed_eg:   # Egypt itself, 7 days (Omar, 2026-11-10: no spending cap; the boards before it had no Egypt leg)
       enabled: false  # off 2026-11-12 (Omar): Apify money goes to the 4 Egypt LinkedIn searches only
@@ -307,25 +294,19 @@ apify:
       actor: valig/linkedin-jobs-scraper
       max_items: 500
       max_charge_usd: 0.3   # was 1 (2026-11-12): a run costs $0.10-0.17, and an account needs the cap plus the margin free to take it
-      input: {keywords: data engineer OR data analyst OR BI developer OR AI engineer OR machine learning OR data scientist, location: Egypt, datePosted: r604800, limit: 500, urlParam: ["f_WT=2"]}
+      input: {keywords: data engineer OR analytics engineer OR data analyst OR BI developer OR BI engineer OR data instructor, location: Egypt, datePosted: r604800, limit: 500, urlParam: ["f_WT=2"]}
     linkedin_remote_world:
       enabled: false  # off 2026-11-12 (Omar): Apify money goes to the 4 Egypt LinkedIn searches only
       actor: valig/linkedin-jobs-scraper
       max_items: 500
       max_charge_usd: 1
-      input: {keywords: data engineer OR data analyst OR BI developer OR AI engineer OR machine learning OR data scientist, location: Worldwide, datePosted: r604800, limit: 500, urlParam: ["f_WT=2"]}
+      input: {keywords: data engineer OR analytics engineer OR data analyst OR BI developer OR BI engineer OR data instructor, location: Worldwide, datePosted: r604800, limit: 500, urlParam: ["f_WT=2"]}
     linkedin_egypt_bi:   # Egypt's analyst and BI jobs: the general Egypt search (software OR data ...) is cut by LinkedIn's own result limit
       enabled: true
       actor: valig/linkedin-jobs-scraper
       max_items: 500
       max_charge_usd: 0.3   # was 1 (2026-11-12): a run costs $0.10-0.17, and an account needs the cap plus the margin free to take it
       input: {keywords: data analyst OR business intelligence OR power bi OR BI developer OR reporting analyst OR analytics, location: Egypt, datePosted: r604800, limit: 500}
-    linkedin_egypt_ai:
-      enabled: true
-      actor: valig/linkedin-jobs-scraper
-      max_items: 500
-      max_charge_usd: 0.3   # was 1 (2026-11-12): a run costs $0.10-0.17, and an account needs the cap plus the margin free to take it
-      input: {keywords: AI engineer OR machine learning OR data scientist OR NLP OR LLM OR generative AI OR data engineer, location: Egypt, datePosted: r604800, limit: 500}
     facebook:    # apify/facebook-posts-scraper: $5 / 1k posts; public pages' or groups' links in startUrls, then enable
       enabled: false
       actor: apify/facebook-posts-scraper
@@ -338,7 +319,7 @@ apify:
 # Cairo from taking it, into core.claude_grade; it also learns from your last 30 clicks in the tracker. A job
 # scored 3 or lower is hidden in the tracker and left out of the emails (features.auto_hide; Claude's own restriction
 # only with features.eligibility); an 8+ job gets a tailored CV draft. Only a job that has a description is graded (LinkedIn pages
-# are never opened: paste the description in /job-radar). A grade made before your newest CV upload counts as ungraded
+# are never opened: paste the description in /career). A grade made before your newest CV upload counts as ungraded
 # and is overwritten on the next run. Haiku was tested and kept only
 # 3 of Sonnet's 8 top picks, so Sonnet stays. The task turns red when it selected jobs and graded none (key, credit or
 # network), and it stops by itself when the API credit runs out. Switched back on 2026-10-10 (features.grade; off since
@@ -354,7 +335,7 @@ apply:
   score_floor: 5            # Claude's grade (core.claude_grade) at or above this
   places: [Egypt, UAE, Saudi Arabia, Qatar, Kuwait, Bahrain, Oman, Europe, USA, Remote]   # Omar 2026-11-14: Egypt first, then all the Gulf, Europe, the USA; never India or Pakistan (not places)
   max_years: 3              # skip a job that asks for more years (core.job.years_required): Omar's CV shows about 2
-  fresh_hours: 48           # only a posting this fresh
+  fresh_hours: 336          # only a posting this fresh (Omar 2026-12-02: 14 days, was 48)
   daily_total: 1000          # submits a day, all boards
   per_board: 1000            # submits a day on one board
   board_caps: {}   # lower caps for the two boards that ban automation
@@ -443,8 +424,7 @@ research:
 too_senior: [lead, principal, staff, head, director, manager, vp, chief, architect]
 
 # Never yours, whatever else the title says
-never: [data entry, devops, sre, site reliability, technician, teacher, tutor, instructor,
-        lecturer, recruiter, accountant, cyber security, cybersecurity, quality assurance, quality control,
+never: [data entry, devops, sre, site reliability, technician, recruiter, accountant, cyber security, cybersecurity, quality assurance, quality control,
         quality inspector, إدخال بيانات*]
 
 # Experience: the email goes from entry to senior as you scroll. The title's words decide first;
@@ -454,7 +434,7 @@ experience:
   senior: [senior, sr, expert, iii, خبير*]
   entry_max_years: 1    # asks for this many years or fewer: entry and junior
   senior_min_years: 5   # asks for this many years or more: senior
-  hide_min_years: 5     # asks for this many years or more: hidden from the tracker and the emails (Omar's CV shows about 2)
+  hide_min_years: 6     # asks for this many years or more: hidden from the tracker and the emails (up to 5 years is shown)
 
 # The places, in the order the email lists them (after your home and Remote). A location takes the
 # first place whose words it has, so keep USA before Europe: "Vienna, Virginia" is the USA.
@@ -464,7 +444,7 @@ experience:
 places:
   - name: Egypt
     search: {Egypt: egypt}
-    words: [egypt*, cairo*, giza*]
+    words: [egypt*, cairo*, giza*, مصر]  # مصر: Indeed's name for Egypt
   - name: UAE
     search: {United Arab Emirates: united arab emirates}
     words: [uae, united arab emirates*, dubai*, abu dhabi*, sharjah*]
@@ -504,11 +484,11 @@ places:
 # Onsite and hybrid jobs at home: kept in these areas, and when the location names no city;
 # left out when it names one of other_home_cities.
 onsite_areas: [cairo*, giza*, القاهرة*, الجيزة*, heliopolis*, maadi*, nasr city*, zamalek*, mohandessin*, dokki*,
-               6th of october*, 6 october*, october city*, sheikh zayed*, smart village*, fifth settlement*, 5th settlement*]
+               6th of october*, 6 october*, october city*, sheikh zayed*, smart village*, fifth settlement*, 5th settlement*, obour*]
 other_home_cities: [alexandria*, alex, الإسكندرية*, mansoura*, tanta*, assiut*, asyut*, suez*, ismailia*,
                     port said*, damietta*, hurghada*, sharm*, sinai*, aswan*, luxor*, zagazig*, minya*, sohag*,
                     beni suef*, fayoum*, faiyum*, sokhna*, 10th of ramadan*, tenth of ramadan*, sadat city*,
-                    bahariya*, marsa alam*, gouna*, matrouh*, alamein*, qena*, banha*, benha*, obour*, badr city*,
+                    bahariya*, marsa alam*, gouna*, matrouh*, alamein*, qena*, banha*, benha*, badr city*,
                     menoufia*, monufia*, sharqia*, dakahlia*, beheira*, gharbia*, red sea*, new valley*]
 # A job is remote when its location or title says one of these (and not "hybrid")
 remote_words: [remote*, work from home, wfh, عن بعد*]
@@ -692,7 +672,7 @@ companies:
   - {name: "QNB", link: "https://qnb.sniperhire.net/"}
   - {name: "Rabbit", link: "https://www.rabbitmart.com/careers/"}
   - {name: "Raya", link: "https://fa-ewrh-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/RayaCareers/jobs?location=Egypt&locationId=300000000462184&locationLevel=country&mode=location"}
-  - {name: "Robusta", link: "https://apply.workable.com/robusta/"}
+  - {name: "Robusta", link: "https://apply.workable.com/robustagroup/"}
   - {name: "Rology", link: "https://rology.ai/careers/"}
   - {name: "SAP", link: "https://careers.sap.com/search/?q=&locationsearch=Egypt"}
   - {name: "Si-Ware Systems", link: "https://siwaresystems.recruitee.com/"}

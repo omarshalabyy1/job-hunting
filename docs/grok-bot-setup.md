@@ -18,7 +18,7 @@ Three things stay yours by the repo's rules, even on full autopilot: logins, 2FA
 2. **The Grok computer was never tested.** Step 1 below is the check from the 2026-11-08 plan. If it cannot run Docker, use the fallback at the end.
 3. **The cards in `docs/bots/` hold old numbers** (floor 6, 40 a day, `dry_run`). The truth is `settings.yaml` (`apply:` and `outreach:` blocks). The bots read the file, never a number from a prompt.
 4. **The caps are off today.** `settings.yaml` has `apply.mode: live`, `daily_total: 1000`, `per_board: 1000`, `company_days: 0`, and LinkedIn and Indeed on the allow-list. That suited applying by hand with you watching. An unattended runner needs real caps first (the plan's were 40 a day, 20 per board, 15 each on LinkedIn and Indeed, one per company per 14 days). Setting them is your edit, before the apply DAG is switched on.
-5. **Unverified, check in the app:** menu paths, the 50 bots and 50 routines limits, plan price, whether there is a model picker, and what data reaches the model provider. See `references/verification.md` in the `grokbots` skill.
+5. **Unverified, check in the app:** menu paths, the 50 bots and 50 routines limits, plan price, whether there is a model picker, and what data reaches the model provider. See `references/grokbots/verification.md` in the `orchestrate` skill.
 
 ## Team charter
 

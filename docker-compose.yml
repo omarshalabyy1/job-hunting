@@ -39,6 +39,7 @@ services:
   warehouse:
     image: postgres:17
     command: postgres -c jit=off  # no JIT: compiling a query only pays on big tables, and these are small
+    init: true  # Postgres as PID 1 takes an orphaned health check's exit code 2 for a crashed backend and resets (docs/warehouse-resets.md)
     restart: unless-stopped
     environment:
       POSTGRES_USER: jobradar
@@ -57,6 +58,7 @@ services:
   # Airflow's run history only; no port outside Docker's network (the official Airflow compose file's pattern)
   airflow-db:
     image: postgres:17
+    init: true  # see warehouse
     restart: unless-stopped
     environment:
       POSTGRES_USER: airflow
@@ -66,8 +68,8 @@ services:
       - airflow-db-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U airflow -d airflow"]
-      interval: 5s
-      timeout: 5s
+      interval: 30s
+      timeout: 30s  # as the warehouse's: a 5 s timeout cuts pg_isready off when the VM stalls
       retries: 20
 
   airflow:
@@ -77,8 +79,10 @@ services:
     # container exits and Docker starts it again. `airflow standalone` kept running with a dead
     # scheduler, and nothing ran until someone noticed (2026-10-03). While Postgres is still starting,
     # `db migrate` fails and Docker tries again a little later. No triggerer: no task defers.
+    # The api-server goes first and the scheduler waits until it answers: started together, the scheduler was up 11 s
+    # sooner and the first task after a start failed unrun with "Connection refused" (2026-12-24, 2026-12-25).
     command: >-
-      bash -c "airflow db migrate && { airflow scheduler & airflow dag-processor & airflow api-server --port 8080 & wait -n; exit 1; }"
+      bash -c "airflow db migrate && { airflow api-server --port 8080 & until curl -sf -m 5 -o /dev/null http://localhost:8080/api/v2/monitor/health; do kill -0 $$! || exit 1; sleep 1; done; airflow scheduler & airflow dag-processor & wait -n; exit 1; }"
     restart: unless-stopped
     environment:
       <<: *job-env
@@ -94,6 +98,9 @@ services:
       # the one scheduler stalls 30 to 75 s when the laptop is busy (235 s once); past the default 30 s it marked itself
       # dead and reset its own running tasks, which Airflow then killed mid-run (2026-11-13, docs/warehouse-resets.md)
       AIRFLOW__SCHEDULER__SCHEDULER_HEALTH_CHECK_THRESHOLD: "300"
+      # a task asks the api-server before it starts and by default waits 5 s; on a busy laptop its heartbeats took 1.5 to
+      # 2.5 s and then more than 5, and four tasks failed unrun with httpx.ReadTimeout (2026-12-24)
+      AIRFLOW__WORKERS__EXECUTION_API_TIMEOUT: "60"
       # reading the DAG file may take longer than 30 s when the laptop is busy
       AIRFLOW__CORE__DAGBAG_IMPORT_TIMEOUT: "120"
       # the DAG file changes only when you edit it: read every 5 minutes, not every 30 seconds

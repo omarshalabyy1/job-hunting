@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 290" width="1000" height="290" role="img" aria-label="How it works: 01 Collect, job boards and APIs, LinkedIn search via Apify, 119 career pages in Egypt and your Gmail alerts; 02 Rank and grade, your roles, places and skills, a CV match, and Claude's 0-10 score on Egypt's jobs; 03 Email, Egypt and outside Egypt, Top 5 first, each job's score, follow-up reminders, each job sent once; 04 Apply, drafts ready for Egypt jobs scoring 8+, /job-radar in Claude Code reviews, tailors and applies with your yes per job. Every hour, your mailbox is read for news on your applications.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 290" width="1000" height="290" role="img" aria-label="How it works: 01 Collect, job boards and APIs, LinkedIn search via Apify, 119 career pages in Egypt and your Gmail alerts; 02 Rank and grade, your roles, places and skills, a CV match, and Claude's 0-10 score on Egypt's jobs; 03 Email, Egypt and outside Egypt, Top 5 first, each job's score, follow-up reminders, each job sent once; 04 Apply, drafts ready for Egypt jobs scoring 8+, /career in Claude Code reviews, tailors and applies with your yes per job. Every hour, your mailbox is read for news on your applications.">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0B1220"/>
@@ -20,7 +20,7 @@
 
   <rect width="1000" height="290" rx="22" fill="url(#bg)"/>
   <text x="50" y="52" class="title">How it works</text>
-  <text x="50" y="76" class="sub">Airflow runs it once a day: Claude grades and drafts Egypt&#8217;s best. You apply, with /job-radar.</text>
+  <text x="50" y="76" class="sub">Airflow runs it once a day: Claude grades and drafts Egypt&#8217;s best. You apply, with /career.</text>
 
   <path class="link" d="M255 175h30"/>
   <path class="link" d="M490 175h30"/>
@@ -59,7 +59,7 @@
   <text x="789" y="145" class="num" text-anchor="middle">04</text>
   <text x="817" y="146" class="step">Apply</text>
   <text x="775" y="184" class="desc">Drafts ready for 8+;</text>
-  <text x="775" y="203" class="desc">/job-radar: review, tailor,</text>
+  <text x="775" y="203" class="desc">/career: review, tailor,</text>
   <text x="775" y="222" class="desc">apply with your yes</text>
 
   <text x="500" y="272" class="cap" text-anchor="middle">Apache Airflow &#183; PostgreSQL raw &#8594; core &#8594; mart &#183; mailbox read hourly &#183; tracker on 127.0.0.1:8501</text>

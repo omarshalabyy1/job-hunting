@@ -10,13 +10,13 @@ import re
 import time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, wait
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from urllib.parse import parse_qs, unquote, urlencode, urljoin, urlsplit
 
 from bs4 import BeautifulSoup
 
-from ..config import COMPANY_SECONDS, HOME, ONSITE_PLACES, PHENOM_SEARCHES, PLACES, OUTPUT, place_of, role_of
+from ..config import COMPANY_SECONDS, HOME, KEEP_DAYS, ONSITE_PLACES, PHENOM_SEARCHES, PLACES, OUTPUT, place_of, role_of
 from .base import (CHALLENGE, SITE, Challenge, ERRORS, Held, duration, fetch, get, hold, rendered, request, retry_after, relative_date,
                    row, since, time_left, waiting)
 
@@ -29,6 +29,12 @@ FEED_READ = OUTPUT / "feed-last-updated.txt"
 CHUNK_THREADS = 4  # a chunk is ~10 MB of gzip and ~25,000 jobs once read; 4 at a time peaked ~290 MiB over idle, the 8 before it ran when Postgres crashed (2026-10-11)
 SITE_SECONDS = 60  # one career site's whole read, its detection included (company_sites)
 CHUNK_SECONDS = 40  # one chunk's download; no chunk is started with less than this left of the step's time budget
+
+
+def portal_since() -> str:
+    """The feed's window is a job's whole life (KEEP_DAYS), not the last day: a run that was missed, or a feed read late, still finds
+    the jobs first seen in between (the feed is read once per change, and a stored posting is only touched again)."""
+    return str(date.today() - timedelta(days=KEEP_DAYS))
 
 
 def company_portals() -> list[dict]:
@@ -46,7 +52,7 @@ def company_portals() -> list[dict]:
         return [row(j.get("ats", "portal").lower(), None, j["title"], j.get("company"), j["location"], j["url"],
                     j["first_seen"][:10], None, j)
                 for j in json.loads(data)
-                if ((j.get("first_seen") or "")[:10] >= since() and j.get("title") and j.get("url")
+                if ((j.get("first_seen") or "")[:10] >= portal_since() and j.get("title") and j.get("url")
                     and role_of(j["title"]) and place_of(j.get("location") or ""))]
 
     manifest = get(f"{PORTAL_FEED}/jobs_manifest.json").json()

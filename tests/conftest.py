@@ -14,6 +14,7 @@ from job_radar.sources import base
 
 SCHEMA = (Path(__file__).resolve().parent.parent / "sql" / "schema.sql").read_text(encoding="utf-8")
 TEST_DB = f"jobradar_test_{os.getpid()}"
+LOCK_SPACE = 0x6A6F62  # pg advisory locks of test runs
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -28,8 +29,13 @@ def test_database():
         yield
         return
     admin.autocommit = True
+    # each run holds a lock on its pid while it lasts, so only a crashed run's database is free to drop
+    admin.execute("SELECT pg_advisory_lock(%s, %s)", (LOCK_SPACE, os.getpid()))
     for (left,) in admin.execute("SELECT datname FROM pg_database WHERE datname LIKE 'jobradar\\_test\\_%'").fetchall():
-        admin.execute(f'DROP DATABASE IF EXISTS "{left}" WITH (FORCE)')  # a crashed run's (one run at a time)
+        pid = int(left.rsplit("_", 1)[1])
+        if admin.execute("SELECT pg_try_advisory_lock(%s, %s)", (LOCK_SPACE, pid)).fetchone()[0]:
+            admin.execute(f'DROP DATABASE IF EXISTS "{left}" WITH (FORCE)')
+            admin.execute("SELECT pg_advisory_unlock(%s, %s)", (LOCK_SPACE, pid))
     admin.execute(f'CREATE DATABASE "{TEST_DB}"')
     with db.connect() as conn:
         conn.execute(SCHEMA)

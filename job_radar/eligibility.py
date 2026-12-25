@@ -23,6 +23,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from . import claude
+from .scam import scam_reason
 from .config import AI_PLACES, BAYT_PLACES, FEATURES, WORK_DAYS, place_of
 from .sources import time_left
 
@@ -39,7 +40,9 @@ BOARDS = {"himalayas", "remotive", "jobicy", "remoteco", "weworkremotely", "dail
 # open to someone in Cairo: Africa, but not South Africa alone; EET is Cairo's own time zone
 OPEN = re.compile(r"worldwide|anywhere|global|\bemea\b|\bmena\b|(?<!south )\bafrica|middle east|egypt|\bees?t\b", re.I)
 # a posting that says it takes someone in Egypt
-OPEN_TEXT = re.compile(r"worldwide|anywhere in the world|work from anywhere|\begypt\b|\bemea\b|\bmena\b", re.I)
+OPEN_TEXT = re.compile(r"worldwide|anywhere in the world|work from anywhere|\begypt\b|\bemea\b|\bmena\b|middle east|(?<!south )\bafrica", re.I)
+# a region no place of ours names (place_of knows countries and "Europe", not these): a remote job tied to one of them is tied elsewhere
+REGION_TIES = re.compile(r"\b(eu|european union|americas?|north america|latam|latin america|apac|asia pacific)\b", re.I)
 OFFSET = re.compile(r"\b(?:utc|gmt)\s*([+−–-])\s*(\d{1,2})", re.I)
 
 
@@ -93,10 +96,12 @@ def tied_elsewhere(place: str, location: str) -> str | None:
     not read: it is usually about customers. None for the rest, Gulf jobs included: a Gulf company may take someone in
     Egypt, so the description decides those."""
     tied = place_of(location or "")
-    if tied == "Remote":
+    if tied == "Remote" or OPEN_TEXT.search(location or ""):
         return None
+    if not tied and (region := REGION_TIES.search(location or "")):
+        return f"open to {region.group(1)} only"
     where = tied or place
-    if where in BAYT_PLACES or where in ("Remote", "Unknown location") or OPEN_TEXT.search(location or ""):
+    if where in BAYT_PLACES or where in ("Remote", "Unknown location"):
         return None
     return f"open to {where} only"
 
@@ -106,8 +111,10 @@ def not_for_egypt(source: str, location: str, place: str, payload: dict) -> str 
     board's own "who can apply" field decides alone, else the place the job is tied to. None when it may be taken or
     nothing says otherwise. Your LinkedIn alerts are never judged here: every job in one is kept. steps.load drops a
     posting this bars before it is stored."""
-    if source in ("email", "linkedin"):
+    if source in ("email", "linkedin", "forwarded"):
         return None
+    if source == "ycombinator" and (payload or {}).get("visa") == "US citizen/visa only":  # YC's own field, whatever the location says
+        return "open to US citizens and visa holders only"
     where = who_can_apply(source, location or "", payload or {})
     return board_restriction(where) if where else tied_elsewhere(place, location or "")
 
@@ -122,7 +129,9 @@ def eligibility(conn) -> None:
         " WHERE j.in_scope AND j.eligibility_at IS NULL AND j.first_seen >= current_date - %s ORDER BY j.job_id", (WORK_DAYS,)).fetchall()
     judged, ask = [], []  # (restriction, job_id); the jobs for Claude
     for job_id, title, company, location, place, source, description, payload in jobs:
-        if who_can_apply(source, location, payload or {}):  # its board said who can apply, and the extract kept it
+        if FEATURES.get("scam_check") and (scam := scam_reason(title, description)):  # its description came after transform
+            judged.append((scam, job_id))
+        elif who_can_apply(source, location, payload or {}):  # its board said who can apply, and the extract kept it
             judged.append((None, job_id))
         elif place in AI_PLACES:  # grade_claude asks Sonnet
             judged.append((None, job_id))
@@ -167,7 +176,8 @@ def eligibility(conn) -> None:
         with ThreadPoolExecutor(4) as pool:
             judged += [row for row in pool.map(judge, ask) if row]
     with conn.cursor() as cur:
-        cur.executemany("UPDATE core.job SET restriction = %s, eligibility_at = now() WHERE job_id = %s", judged)
+        cur.executemany("UPDATE core.job SET restriction = CASE WHEN restriction LIKE 'scam:%%' THEN restriction ELSE %s END,"
+            " eligibility_at = now() WHERE job_id = %s", judged)
     conn.commit()
     print(f"eligibility: {boards} jobs judged by their board or left to grade_claude, {len(judged) - boards} of {len(ask)}"
           f" by {MODEL}; {sum(r is not None for r, _ in judged)} barred to someone in Egypt (hidden)"

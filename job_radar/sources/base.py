@@ -132,15 +132,19 @@ ERRORS = (requests.RequestException, chrome_requests.exceptions.RequestException
 CHALLENGE = r"<title>(Just a moment|Access Denied|Attention Required)|cf-chl-"
 
 
+HELD_NOW: set[str] = set()  # the sources a hold stopped in this process: a board with no postings because of it is not "changed"
+
+
 def held(source: str, e: Exception) -> None:
     """A source stopped by Held: a site that refused us (it "answered" 429, 403 ...) is a WARNING, for the run log and the
     email; one we hold ourselves (its daily round, its pace) is a plain line, so a quiet day is not a false alarm."""
+    HELD_NOW.add(source)
     print(f"{'WARNING ' if 'answered' in str(e) else ''}{source}: {e}")
 
 
 def changed(source: str, what: str) -> None:
     """A page or API that gave no items at all, before any filter: most likely the site changed (its
-    layout, its API), not a quiet day. A warning in the task's log, for /job-radar to report."""
+    layout, its API), not a quiet day. A warning in the task's log, for /career to report."""
     print(f"WARNING {source}: {what} - has the site changed?")
 
 
@@ -217,7 +221,7 @@ def get(url: str, **params):
 def relative_date(text: str) -> date | None:
     """'6 hours ago', '2 days ago', 'yesterday' or '4 August 2026' as a date; None when unclear."""
     text = text.strip().lower()
-    if m := re.match(r"(\d+)\s+(minute|hour|day)s?\s+ago", text):
+    if m := re.match(r"(\d+)\s+(minute|min|hour|day)s?\s+ago", text):
         return date.today() - timedelta(days=int(m.group(1)) if m.group(2) == "day" else 0)
     if text == "yesterday":
         return date.today() - timedelta(days=1)

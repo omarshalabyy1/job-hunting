@@ -1,14 +1,15 @@
 """tailor: for the best-graded jobs (score 8+, in ai_places, no application row yet, nothing restricting them) Claude
 (settings.yaml claude.model) drafts a CV, a cover letter, notes (with STAR stories) and form answers from the CV it picked, then a second call
 reviews them against the job and the CV, into output/applications/<day>/<company>-<title>/: cv.md, cv.html and its
-one-page A4 PDF, cover-letter.md, cover-letter.html and its PDF, notes.md, forms.md. It marks the job saved in the tracker ("draft ready <day>"), for you to finish in /job-radar.
+one-page A4 PDF, cover-letter.md, cover-letter.html and its PDF, notes.md, forms.md, and for a job that asks you to apply by
+email (core.job.apply_email) email.md: the subject line, then the cover letter as the body. It marks the job saved in the tracker ("draft ready <day>"), for you to finish in /career.
 It sends nothing and applies to nothing. With features.tailor off, no ANTHROPIC_API_KEY, no CV or no credit left it
 prints why and stops green (a refused call costs nothing; the next run tries again). A job whose call fails or times
 out is skipped and tried again next run. A restriction counts only with features.eligibility.
 
 Two checks, in code: a CV, cover letter or form answer that names a gap ("I have not", "no experience" ...) is thrown away and tried
 again next run; a CV PDF that is not one page, lost its links or has a heading an ATS cannot read leaves the files for you to look at, is not marked
-ready, and turns the task red. tailor_job(conn, job_id) drafts one job you name (in /job-radar).
+ready, and turns the task red. tailor_job(conn, job_id) drafts one job you name (in /career).
 
 Before each draft tailor reads the job's page again (sources.fetch: its pace and holds), never a NO_FETCH, Indeed or
 LinkedIn page: a page that says the job is closed (steps.closed_reason) or is gone (404, 410) gets no draft, and the job
@@ -340,6 +341,12 @@ def write_draft(folder: Path, d: Draft, company: str) -> list[str]:
     return pdf_problems(cv_pdf, cv)
 
 
+def write_email_draft(folder: Path, title: str, d: Draft) -> None:
+    """email.md for a job you apply to by email: the subject line, a blank line, then the cover letter written for the job.
+    A draft only; nothing is sent."""
+    (folder / "email.md").write_text(f"Subject: Application: {title} - Omar Shalaby\n\n{d.cover_letter_md}", encoding="utf-8")
+
+
 def jobs_to_tailor(conn) -> list[tuple]:
     """The jobs to draft, best score first: graded MIN_SCORE or more, in ai_places, with no application row yet and (with
     features.eligibility) no restriction of the eligibility step's or of Claude's."""
@@ -430,6 +437,8 @@ def tailor_job(conn, job_id: int, day: str | None = None) -> Path:
     folder = draft_folder(day or str(date.today()), job[2], job[1], job_id)
     if problems := write_draft(folder, d, job[2]):
         raise RuntimeError(f"tailor: job {job_id}: the CV PDF {'; '.join(problems)} ({folder})")
+    if conn.execute("SELECT apply_email FROM core.job WHERE job_id = %s", (job_id,)).fetchone()[0]:
+        write_email_draft(folder, job[1], d)
     return folder
 
 
@@ -454,7 +463,7 @@ def tailor(conn) -> None:
         job_id, title, company = job[:3]
         if time_left(TAILOR_SECONDS) < 120:
             break
-        url = conn.execute("SELECT job_url FROM core.job WHERE job_id = %s", (job_id,)).fetchone()[0]
+        url, to_email = conn.execute("SELECT job_url, apply_email FROM core.job WHERE job_id = %s", (job_id,)).fetchone()
         if why := closed_now(url):  # the posting closed since it was graded: no draft, and it leaves your lists
             conn.execute("INSERT INTO core.application (job_id, status, note) VALUES (%s, 'ignored', %s)"
                          " ON CONFLICT (job_id) DO NOTHING", (job_id, f"closed before drafting {today}"))
@@ -477,6 +486,8 @@ def tailor(conn) -> None:
         if problems := write_draft(folder, d, company):
             failed.append(f"job {job_id} ({company}): the CV PDF {'; '.join(problems)}")
             continue  # the files stay for you to look at; not marked ready
+        if to_email:
+            write_email_draft(folder, title, d)
         # the files are written first: a job with a row always has its draft
         conn.execute("INSERT INTO core.application (job_id, status, note) VALUES (%s, 'saved', %s)"
                      " ON CONFLICT (job_id) DO NOTHING", (job_id, f"draft ready {today}"))

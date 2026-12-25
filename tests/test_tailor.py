@@ -296,3 +296,27 @@ def test_with_the_apply_runner_on_remote_jobs_at_the_apply_floor_are_drafted_too
     monkeypatch.setitem(tailor.SETTINGS, "apply", {"enabled": True, "score_floor": 6, "places": ["Egypt", "Remote"]})
     got = picked(conn, mine)
     assert "remote6" in got and "egypt6" in got and "gulf9" not in got
+
+
+def test_email_draft_for_apply_email_job(conn, monkeypatch, tmp_path):
+    """A score-8 job with an apply_email gets email.md: a subject line, a blank line, then the cover letter tailor already wrote."""
+    mine = add_graded_job(conn, "emailed", 8)
+    plain = add_graded_job(conn, "plain", 9)
+    conn.execute("UPDATE core.job SET apply_email = 'joinus@brandly.io' WHERE job_id = %s", (mine,))
+    conn.execute("UPDATE core.job SET company = 'Beta' WHERE job_id = %s", (plain,))  # its own folder
+    conn.execute("INSERT INTO core.cv (label, filename, text) VALUES ('zz-tailor-cv', 'cv.pdf', 'text')")
+    picks = [j for j in tailor.jobs_to_tailor(conn) if j[0] in (mine, plain)]
+    monkeypatch.setattr(tailor, "jobs_to_tailor", lambda c: picks)
+    monkeypatch.setattr(tailor, "closed_now", lambda url: None)
+    monkeypatch.setattr(tailor, "OUTPUT", tmp_path)
+    monkeypatch.setattr(tailor, "ask", lambda client, cvs, job: sample_draft())
+    monkeypatch.setattr(tailor.claude, "client", lambda: object())
+    monkeypatch.setitem(tailor.SETTINGS, "features", {"tailor": True})
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    tailor.tailor(NoCommit(conn))
+    day = str(tailor.date.today())
+    lines = (tailor.draft_folder(day, "Acme", "Data Engineer", mine) / "email.md").read_text(encoding="utf-8").split("\n", 2)
+    assert lines[0] == "Subject: Application: Data Engineer - Omar Shalaby" and lines[1] == ""
+    assert lines[2] == sample_draft().cover_letter_md  # the cover letter tailor wrote, nothing new from Claude
+    beta = tailor.draft_folder(day, "Beta", "Data Engineer", plain)
+    assert (beta / "cv.md").exists() and not (beta / "email.md").exists()  # drafted, but no email to write

@@ -1,4 +1,4 @@
-"""The Gulf's boards: NaukriGulf, GulfTalent, Dubizzle Jobs. Outside Egypt only remote jobs are kept."""
+"""The Gulf's boards: NaukriGulf, GulfTalent, Foundit Gulf, Dubizzle Jobs. Outside Egypt only remote jobs are kept."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from datetime import date, datetime, timezone
 
 from ..config import EXTRACT_SECONDS, KEYWORDS, REMOTE, kept, place_of
 from .base import Held, changed, fetch, get, held, row, time_left, week
+from .market import text
 
 
 def naukrigulf() -> list[dict]:
@@ -67,6 +68,37 @@ def gulftalent() -> list[dict]:
                                 {**j, "is_remote": str(j.get("is_remote")) == "1"}))
     if not read:
         changed("gulftalent", "its search API returned no jobs for any keyword")
+    return rows
+
+
+def founditgulf() -> list[dict]:
+    """Foundit Gulf (Egypt and the Gulf), through the search API its pages call (no key; the pages
+    themselves refuse scripts). The 20 newest of each keyword, in Egypt and among its work-from-home
+    jobs everywhere, from the last week; outside Egypt only remote jobs are kept (your rule)."""
+    rows, urls, read = [], set(), 0
+    for keyword, where in ((k, w) for k in KEYWORDS for w in ({"locations": "Egypt"}, {"jobTypes": "Work From Home"})):
+        if time_left(EXTRACT_SECONDS) < 15:
+            print("founditgulf: time budget reached, the rest waits for the next run")
+            break
+        try:
+            jobs = get("https://www.founditgulf.com/home/api/searchResultsPage", query=keyword, sort=2, **where).json()["data"]
+            read += len(jobs)
+        except Held as e:  # keep what the searches before it found
+            held("founditgulf", e)
+            break
+        for j in jobs:
+            url, title = f"https://www.founditgulf.com{j['jdUrl']}", j.get("title") or ""
+            posted = str(datetime.fromtimestamp(j["postedAt"] / 1000, timezone.utc).date())
+            remote = "Work From Home" in (j.get("jobTypes") or [])
+            location = "; ".join(dict.fromkeys(", ".join(x for x in (place.get("city"), place.get("country")) if x)
+                                               for place in j.get("locations") or [])) + (" (remote)" if remote else "")
+            if posted >= week() and url not in urls and kept(title) and place_of(location):
+                urls.add(url)
+                record = {k: v for k, v in j.items() if "ecruiter" not in k}  # not the recruiter's name or phone
+                rows.append(row("founditgulf", None, title, (j.get("company") or {}).get("name"), location, url, posted,
+                                text(j.get("description")), {**record, "is_remote": remote}))
+    if not read:
+        changed("founditgulf", "its search API returned no jobs for any keyword")
     return rows
 
 

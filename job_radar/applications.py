@@ -531,7 +531,7 @@ def cv_for(conn, job_id: int | None) -> str | None:
     """The CV Claude graded best for the job, else your newest CV, else None."""
     row = conn.execute("SELECT c.text FROM core.claude_grade g JOIN core.cv c ON c.label = g.cv WHERE g.job_id = %s",
                        (job_id,)).fetchone() if job_id else None
-    row = row or conn.execute("SELECT text FROM core.cv ORDER BY uploaded_at DESC LIMIT 1").fetchone()
+    row = row or conn.execute("SELECT text FROM core.cv ORDER BY uploaded_at DESC, label LIMIT 1").fetchone()
     return row[0] if row else None
 
 

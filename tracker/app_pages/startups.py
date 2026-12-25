@@ -8,7 +8,7 @@ from job_radar.config import OUTPUT, SETTINGS, is_target
 st.title("Startups", icon=":material/rocket_launch:")
 path = OUTPUT / "startups" / "startups.csv"
 if not path.exists():
-    st.info(f"No startup list yet: it is {path}, written by Claude in /job-radar when you ask for a startup search.",
+    st.info(f"No startup list yet: it is {path}, written by Claude in /career when you ask for a startup search.",
             icon=":material/info:")
     st.stop()
 startups = pd.read_csv(path, dtype=str).fillna("")

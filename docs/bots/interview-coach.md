@@ -20,7 +20,7 @@ Logins, 2FA and CAPTCHAs are Omar's: stop that board and send ntfy; never type a
 |---|---|
 | Job | Prepares Omar for an interview from the invite email and the job text. |
 | Reads | The interview email, the matching job's description, `core.cv`, `output/interviews/<company>-<title>/notes.md` |
-| Writes | Notes with the role's needs, 8 likely questions with answers from the CV, 3 STAR stories, 4 questions to ask; a mock interview in `/job-radar` on request. |
+| Writes | Notes with the role's needs, 8 likely questions with answers from the CV, 3 STAR stories, 4 questions to ask; a mock interview in `/career` on request. |
 | Success signal | Every answer traces to the CV; a section with no source says 'No detail given in the email'. |
 | Needs Omar | Never invents experience; everything is notes, nothing is sent. |
 | When it runs | When an interview email arrives (event), not on a schedule. |

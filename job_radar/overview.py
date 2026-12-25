@@ -31,7 +31,7 @@ EXPIRY = re.compile(r"after\s+(\d+)\s+(day|hour)s?[^.]{0,80}\bexpire|\bexpire\w*
 CALENDAR = re.compile(r"@ \w{3} (\w{3}) (\d{1,2}), (\d{4})")
 # a job board named in a job's source ("apify:linkedin_remote", "manual:wuzzuf-keywords") or an apply attempt
 BOARDS = {"linkedin": "LinkedIn", "indeed": "Indeed", "wuzzuf": "Wuzzuf", "ashby": "Ashby", "workable": "Workable",
-          "naukrigulf": "Naukrigulf", "bayt": "Bayt", "glassdoor": "Glassdoor"}
+          "naukrigulf": "Naukrigulf", "founditgulf": "Foundit","bayt": "Bayt", "glassdoor": "Glassdoor"}
 # what a company with one of these counts as an application: a confirmation, your own status, or a job that came to you
 APPLIED = {"applied", "interview", "assessment", "offer", "hired", "rejected-status"}
 
@@ -49,7 +49,7 @@ INBOX = ("SELECT m.due, m.action, coalesce(j.company, e.company, split_part(m.se
          " AND (m.due IS NULL OR m.due >= (now() AT TIME ZONE 'Africa/Cairo')::date) AND coalesce(e.kind, '') <> 'interview'")
 # your statuses, with the board of the job's latest apply attempt and your open deadline for the job (Today page)
 STATUSES = ("SELECT j.company, j.title, a.status, a.updated_at, j.source,"
-            " (SELECT t.board FROM core.apply_attempt t WHERE t.job_id = a.job_id ORDER BY t.started_at DESC LIMIT 1),"
+            " (SELECT t.board FROM core.apply_attempt t WHERE t.job_id = a.job_id ORDER BY t.started_at DESC, t.id DESC LIMIT 1),"
             " j.job_url, a.job_id, a.note,"
             " (SELECT min(d.due) FROM core.deadline d WHERE d.job_id = a.job_id AND NOT d.done)"
             " FROM core.application a JOIN core.job j USING (job_id)"

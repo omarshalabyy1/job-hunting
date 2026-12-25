@@ -10,7 +10,7 @@ import smtplib
 from datetime import date, datetime
 from email.message import EmailMessage
 
-from .config import EXPERIENCE, FEATURES, HOME, OUTPUT, PLACES, ROLE_LABEL, SCHEDULE, words
+from .config import EXPERIENCE, FEATURES, band, HOME, OUTPUT, PLACES, ROLE_LABEL, SCHEDULE, words
 
 
 def subject(jobs: list[dict], name: str, follow_ups: list[dict] = ()) -> str:
@@ -83,6 +83,17 @@ def tag(text: str, background: str, color: str) -> str:
             f'background:{background};color:{color}">{text}</span>')
 
 
+BAND_TAG = {"strong": ("Strong", "#e1f1e8", "#2f7d5b"), "fair": ("Fair", "#fff7dd", "#9a6b12"), "weak": ("Weak", "#ffe7db", "#b9512b")}
+
+
+def score_line(score: int | None) -> str:
+    """The band label in Raya's colours, then Claude's score; nothing when the job is not graded."""
+    if score is None:
+        return ""
+    label, background, color = BAND_TAG[band(score)]
+    return f"{tag(label, background, color)} · <b>Score {score}/10</b>"
+
+
 def job_card(j: dict) -> str:
     """The title (the link), company · location and a quiet meta line, with Claude's score first and
     its reason on a line under it. A job at your companies gets a warm ground and a "⭐ Your company" tag."""
@@ -91,7 +102,7 @@ def job_card(j: dict) -> str:
     source = "your job alerts" if j["source"] == "email" else html.escape(j["source"][:1].upper() + j["source"][1:])
     meta = " · ".join(x for x in (
         tag("⭐ Your company", "#fdf0c4", "#7a5200") if star else "",
-        f"<b>Score {j['score']}/10</b>" if j.get("score") is not None else "",
+        score_line(j.get("score")),
         tag(kind, *TYPE_TAG[kind]) if kind in TYPE_TAG else "",
         f"{j['years']}+ yrs" if j.get("years") is not None else "",
         f"via {source}",

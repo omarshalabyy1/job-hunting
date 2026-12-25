@@ -107,7 +107,7 @@ def test_wuzzuf_says_how_many_the_site_lists_and_how_many_it_read(monkeypatch, c
     summary = [line for line in lines if "5177" in line]
     # a window that ended the read is normal, however few of the site's 5177 jobs that is: no WARNING
     assert len(summary) == 1 and "read 10 " in summary[0] and not summary[0].startswith("WARNING")
-    assert not [line for line in lines if line.startswith("WARNING")] and len(rows) == 2  # the AI Engineer and the intern
+    assert not [line for line in lines if line.startswith("WARNING")] and len(rows) == 2  # the Data Engineer and the intern
 
 
 def test_wuzzuf_keeps_the_postings_of_the_last_three_days_not_only_the_last_one(monkeypatch):
@@ -115,21 +115,21 @@ def test_wuzzuf_keeps_the_postings_of_the_last_three_days_not_only_the_last_one(
     posted = {0: NEWEST, 1: NEWEST - timedelta(hours=30), 4: NEWEST - timedelta(hours=80)}
     monkeypatch.setattr(egypt, "fetch", wuzzuf_site(lambda page, i: posted.get(i, NEWEST - timedelta(hours=20))))
     rows = egypt.wuzzuf()
-    assert titles(rows) == ["AI Engineer"] and rows[0]["date_posted"] == "2026-11-07"  # its own day: 30 hours before the newest
+    assert titles(rows) == ["Data Engineer"] and rows[0]["date_posted"] == "2026-11-07"  # its own day: 30 hours before the newest
     # the 80-hour-old intern is outside the three days
 
 
 def test_wuzzuf_passes_on_the_boards_remote_flag(monkeypatch):
     monkeypatch.setattr(egypt, "fetch", wuzzuf_site(lambda page, i: NEWEST))
     by_title = {r["title"]: r for r in egypt.wuzzuf()}
-    intern = by_title["Software Development Intern – Full-Stack & AI"]
+    intern = by_title["Data Engineering Intern – Full-Stack"]
     assert intern["location"] == "Alexandria, Egypt" and intern["payload"]["is_remote"] is True
-    assert by_title["AI Engineer"]["payload"]["is_remote"] is False  # Hybrid, Cairo
+    assert by_title["Data Engineer"]["payload"]["is_remote"] is False  # Hybrid, Cairo
     from job_radar.config import in_reach, place_of
     # Egypt's rule is unchanged: a remote job anywhere in Egypt, onsite and hybrid only in Cairo and Giza
     assert in_reach(place_of(intern["location"]), intern["location"], intern["title"], intern["payload"]["is_remote"])
     assert not in_reach(place_of(intern["location"]), intern["location"], intern["title"], False)
-    assert in_reach("Egypt", "Cairo, Egypt", "AI Engineer", by_title["AI Engineer"]["payload"]["is_remote"])
+    assert in_reach("Egypt", "Cairo, Egypt", "Data Engineer", by_title["Data Engineer"]["payload"]["is_remote"])
 
 
 def test_wuzzuf_warns_when_the_time_budget_cut_the_read_short(monkeypatch, capsys):
@@ -166,7 +166,7 @@ def test_wuzzuf_warns_for_a_job_the_search_listed_and_the_details_left_out(monke
     monkeypatch.setattr(egypt, "fetch", wuzzuf_site(lambda page, i: NEWEST if page == 0 else NEWEST - timedelta(hours=100), pages=2,
                                                     without_details={"p0-1"}))
     rows = egypt.wuzzuf()
-    assert titles(rows) == ["Software Development Intern – Full-Stack & AI"]  # the AI Engineer's details were not served
+    assert titles(rows) == ["Data Engineering Intern – Full-Stack"]  # the Data Engineer's details were not served
     assert "WARNING wuzzuf: 1 of the 10 jobs the search listed came back without details" in wuzzuf_lines(capsys)
 
 
@@ -220,7 +220,7 @@ def test_remoteco_reads_only_new_fully_remote_role_pages(monkeypatch):
         return Saved(f'<script id="__NEXT_DATA__">{json.dumps({"props": {"pageProps": {"jobDetails": job}}})}</script>')
     monkeypatch.setattr(remote, "get", get)
     rows = remote.remoteco(seen=set())
-    assert titles(rows) == ["Data Scientist"] and rows[0]["location"] == "United States (remote)"
+    assert titles(rows) == ["Data Engineer"] and rows[0]["location"] == "United States (remote)"
     assert not any("staff-accountant" in url for url in asked)  # not your role: its page is never asked
     asked.clear()
     remote.remoteco(seen={r["job_url"] for r in rows})
@@ -232,7 +232,7 @@ def test_dailyremote_reads_cards_until_a_page_is_empty(monkeypatch):
     monkeypatch.setattr(remote, "get", lambda url, **params: next(pages))
     rows = remote.dailyremote()
     # the jobs open only to Latin America are out of scope; the one open worldwide is kept
-    assert titles(rows) == ["Machine Learning Engineer"] and rows[0]["location"] == "Worldwide (remote)"
+    assert titles(rows) == ["Data Engineer"] and rows[0]["location"] == "Worldwide (remote)"
     assert all(r["company"] == "" and r["job_url"].startswith("https://dailyremote.com/remote-job/") for r in rows)
 
 
@@ -287,12 +287,12 @@ def test_remoteok_reads_a_blank_or_bare_remote_location_as_worldwide_and_repairs
     Latin-1 letters. Its first item is its terms, not a job."""
     monkeypatch.setattr(remote, "get", lambda url, **params: Saved("remoteok.json"))
     rows = {r["title"]: r for r in remote.remoteok()}
-    assert sorted(rows) == ["AI Developer", "External Data Specialist", "ML Inference Engineer \u2013 Terminal-Bench Task"]
-    assert rows["AI Developer"]["location"] == "Worldwide (remote)"  # blank
+    assert sorted(rows) == ["Data Developer", "Data Engineer \u2013 Terminal-Bench Task", "External Data Specialist"]
+    assert rows["Data Developer"]["location"] == "Worldwide (remote)"  # blank
     assert rows["External Data Specialist"]["location"] == "Worldwide (remote)"  # bare "Remote"
-    assert rows["ML Inference Engineer \u2013 Terminal-Bench Task"]["location"] == "Anywhere in the World (remote)"
-    assert rows["ML Inference Engineer \u2013 Terminal-Bench Task"]["description"] == "Design expert-level tasks \u2013 remote."
-    assert rows["AI Developer"]["payload"]["location"] == ""  # the board's own field is kept as it was (eligibility reads it)
+    assert rows["Data Engineer \u2013 Terminal-Bench Task"]["location"] == "Anywhere in the World (remote)"
+    assert rows["Data Engineer \u2013 Terminal-Bench Task"]["description"] == "Design expert-level tasks \u2013 remote."
+    assert rows["Data Developer"]["payload"]["location"] == ""  # the board's own field is kept as it was (eligibility reads it)
 
 
 def test_other_remote_boards_keep_a_blank_location_out(monkeypatch):

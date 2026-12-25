@@ -19,7 +19,7 @@ embed gives each job a local vector (how close it is to your CV). grade_claude (
 settings.yaml claude) scores each job in ai_places that has a description 0-10 against your CV and learns from
 your clicks in the tracker, so a job scored 3 or lower or one you cannot legally take from Egypt
 is hidden in the tracker and left out of the emails; tailor drafts a CV and cover letter for the 8+ ones. You
-finish and send them in Claude Code with /job-radar (the job-radar skill).
+finish and send them in Claude Code with /career (the career skill).
 
 Each task is one step of `python -m job_radar`, run from the job_radar virtual environment.
 Airflow runs one task at a time (docker-compose.yml: parallelism), so a collect never swamps a busy
@@ -122,7 +122,9 @@ with DAG(
     extracts.append(step("extract_market", retries=2, retry_delay=timedelta(minutes=2), execution_timeout=timedelta(seconds=720)))  # 157 active boards, then the candidates, up to 600 s
     extracts.append(step("extract_linkedin", execution_timeout=timedelta(seconds=300)))  # one Apify run, up to 280 s
     extracts.append(step("extract_apify", execution_timeout=timedelta(seconds=1800)))  # the website's Apify boards, a run each
-    extracts.append(step("collect_inbox", execution_timeout=timedelta(seconds=900)))  # every email of the last 14 days, for the Inbox
+    collected = step("collect_inbox", execution_timeout=timedelta(seconds=900))  # every email of the last 14 days, for the Inbox
+    extracts.append(collected)
+    collected >> step("review_inbox", trigger_rule="all_done", execution_timeout=timedelta(seconds=600))  # every email read for what it needs from you: rules, then a model; -> Inbox + deadlines
     step("schema", retries=2, retry_delay=timedelta(seconds=60)) >> extracts
     matched = step("match_skills", trigger_rule="all_done", execution_timeout=timedelta(seconds=1800))  # 12,000 jobs in the window since the market boards: 485 s was not enough (2026-11-10)
     extracts >> step("transform", trigger_rule="all_done") >> step("describe", execution_timeout=timedelta(seconds=420)) >> matched
@@ -138,8 +140,9 @@ with DAG(
     # all_success, unlike the tasks after the extracts (all_done, they run on what is there): red when schema or an extract is
     extracts >> EmptyOperator(task_id="check_extracts")
     checked = step("eligibility", trigger_rule="all_done")
-    matched >> checked >> embedded >> graded >> ranked >> step("tailor", trigger_rule="all_done", execution_timeout=timedelta(seconds=300))
-    published = step("publish", trigger_rule="all_done")
+    matched >> checked >> embedded >> graded >> ranked >> step("tailor", trigger_rule="all_done", execution_timeout=timedelta(seconds=600))  # a draft started at 180 s can take minutes (claude.client: 120 s, one retry, two calls)
+    ranked >> step("find_contacts", trigger_rule="all_done", execution_timeout=timedelta(seconds=300))  # who to write to about the 7+ jobs; sends nothing
+    published = step("publish", trigger_rule="all_done", retries=2, retry_delay=timedelta(minutes=5))  # Neon dropped the connection once and the run went red (2026-12-11); publishing twice changes nothing
     ranked >> published
     ranked >> step("outreach_drafts", trigger_rule="all_done", execution_timeout=timedelta(seconds=300))  # cold emails to founders, never sent
     # last: one alert when a step failed, saying whether the website was still published (steps.run_report)
@@ -163,7 +166,8 @@ for dag_id, name in (("job_radar_email_egypt", "email_egypt"), ("job_radar_email
 # whatever it did (all_done: what is stored still goes); a Neon failure is its own red task and alert, the read stays green.
 with DAG(dag_id="job_radar_applications", schedule="0 * * * *", start_date=pendulum.datetime(2026, 10, 1, tz="Africa/Cairo"),
          catchup=False, max_active_runs=1, is_paused_upon_creation=False,
-         default_args={**DEFAULTS, "execution_timeout": timedelta(seconds=300)}):
+         # a backlog of mail takes longer than an ordinary hour: 63 new emails were 177 s, and two runs hit 300 s (2026-12-24)
+         default_args={**DEFAULTS, "execution_timeout": timedelta(seconds=600)}):
     step("track_applications") >> step("check_applications", trigger_rule="all_done") >> step("publish_applications", trigger_rule="all_done")
 
 # the warehouse's own data (core and raw; the mart views are made again by schema), every night, in pg_dump's custom

@@ -136,8 +136,8 @@ def test_a_repost_with_other_hashtags_links_and_mentions_is_the_same_text():
 
 def test_reddit_keeps_the_hiring_posts_and_says_why_it_dropped_the_rest():
     rows, dropped = run_reddit()
-    assert sorted(r["job_url"].split("/comments/")[1].split("/")[0] for r in rows) == ["r1", "r10", "r8"]
-    assert dropped == Counter({"job seeker": 1, "no role": 1, "duplicate": 1, "removed": 1, "not a post": 1,
+    assert sorted(r["job_url"].split("/comments/")[1].split("/")[0] for r in rows) == ["r1", "r8"]  # r10 (machine learning engineer) is no longer one of your roles: AI is out (2026-11-22)
+    assert dropped == Counter({"job seeker": 1, "no role": 2, "duplicate": 1, "removed": 1, "not a post": 1,
                                "no way to apply": 1, "stale": 1})
 
 
@@ -155,9 +155,7 @@ def test_a_reddit_post_becomes_a_posting_with_the_posts_link_as_its_key():
 
 def test_a_reddit_posts_own_link_target_and_arabic_title_work():
     rows = by_url(run_reddit()[0])
-    ml = rows["https://www.reddit.com/r/RemoteJobs/comments/r10/hiring_ml_engineer/"]
-    assert (ml["title"], ml["company"], ml["location"]) == ("Machine Learning Engineer", "", "Remote, Worldwide")
-    assert ml["payload"]["apply_link"] == "https://apply.mlco.example/ml-engineer"
+    assert "https://www.reddit.com/r/RemoteJobs/comments/r10/hiring_ml_engineer/" not in rows  # AI roles are out
     ar = rows["https://www.reddit.com/r/Egypt/comments/r8/data_analyst_cairo/"]
     assert (ar["title"], ar["company"], ar["location"]) == ("Data Analyst", "الأفق للتحليلات", "Cairo, Egypt")
     assert ar["payload"]["apply_link"] == "https://forms.alofoq.example/apply"
@@ -344,7 +342,7 @@ def test_x_and_reddit_boards_run_the_filter_not_the_job_board_reader_and_log_the
     monkeypatch.setattr(social, "utcnow", lambda: NOW)
     rows = apify.apify_jobs()
     out = capsys.readouterr().out
-    assert Counter(r["source"] for r in rows) == {"apify:x": 5, "apify:reddit": 3}
+    assert Counter(r["source"] for r in rows) == {"apify:x": 5, "apify:reddit": 2}
     sent_x = next(c for c in calls if "twitter" in c[1])
     assert all(t.endswith(" since:2026-11-05") for t in sent_x[2]["searchTerms"])  # the window, as the run began
     assert sent_x[3:] == (board("x")["max_items"], board("x")["max_charge_usd"])
@@ -449,10 +447,10 @@ def test_extract_apify_loads_the_posts_drops_a_repost_of_a_stored_one_and_ends_w
     rolled = RolledBack(conn)
     steps.extract_apify(rolled)
     out = capsys.readouterr().out
-    assert "apify:x: 5 postings, 5 new" in out and "apify:reddit: 3 postings, 3 new" in out
+    assert "apify:x: 5 postings, 5 new" in out and "apify:reddit: 2 postings, 2 new" in out
     assert out.strip().splitlines()[-1] == "apify: spent $0.0579 on 2 runs (x $0.0123, reddit $0.0456)"  # the line the run log keeps
     stored = conn.execute("SELECT source, count(*) FROM raw.job_posting WHERE source LIKE 'apify:%' GROUP BY source ORDER BY source").fetchall()
-    assert stored == [("apify:reddit", 3), ("apify:x", 5)]
+    assert stored == [("apify:reddit", 2), ("apify:x", 5)]
 
     # the next day's collect: the same posts again (their windows overlap)
     holds.clear()
@@ -474,7 +472,7 @@ def test_extract_apify_loads_the_posts_drops_a_repost_of_a_stored_one_and_ends_w
     steps.transform(rolled)
     jobs = {r[0]: r[1:] for r in conn.execute(
         "SELECT job_url, title, company, place, in_scope, apply_url, role, source FROM core.job WHERE source LIKE 'apify:%'")}
-    assert len(jobs) == 8 and all(job[3] for job in jobs.values())  # every kept post is a job of yours
+    assert len(jobs) == 7 and all(job[3] for job in jobs.values())  # every kept post is a job of yours (5 x, 2 reddit: AI roles are out)
     assert jobs["https://x.com/northwind_data/status/1001"] == (
         "Data Engineer", "Northwind Analytics", "Egypt", True, "https://northwind.example/careers/data-engineer", "Data Engineer", "apify:x")
     assert jobs["https://x.com/lumendata/status/1002"][2:6] == ("Remote", True, None, "Data Engineer")

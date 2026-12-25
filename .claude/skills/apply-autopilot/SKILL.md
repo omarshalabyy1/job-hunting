@@ -7,6 +7,8 @@ description: Use when filling or submitting a job application form for Omar (Wor
 
 # Apply autopilot
 
+To see what the guardrails would pick right now, without opening a browser or recording anything: `.venv/Scripts/python -m job_radar.radar apply` (skill `radar-haiku`).
+
 Every application is one of a few patterns. Identify the pattern from the URL, fill it from the bank, stop where a human is needed.
 
 ## Never (CLAUDE.md, auto-apply plan)
@@ -49,3 +51,7 @@ Every application is one of a few patterns. Identify the pattern from the URL, f
 | Anything new | park, ask Omar, then append the entry to the bank so it is never asked twice |
 
 When Omar answers a parked question, add the entry in the same turn, with the shortest `match` phrase that identifies the question (not the whole sentence). Never put a secret, password or full ID number in the bank.
+
+## Running several apply chats
+
+A chat that empties its lane goes idle; that is not a crash. For parallel lanes (LinkedIn, boards, company ATS) use skill `apply-monitor` to watch and re-nudge them. CV rule: the generic CV by role (`generic-de|bi|dae|da` under `output/applications`), never a per-job CV. Playwright uploads only from inside the repo (`.playwright-mcp/cv/`, never commit). A job a lane cannot do is handed to the lane that owns that pattern and recorded in the shared notes.

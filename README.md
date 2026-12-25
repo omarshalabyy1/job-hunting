@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL 17">
   <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker Compose">
   <img src="https://img.shields.io/badge/Streamlit-Tracker-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Streamlit tracker">
-  <img src="https://img.shields.io/badge/Claude_Code-%2Fjob--radar-D97757?style=for-the-badge&logo=claude&logoColor=white" alt="Claude Code: /job-radar">
+  <img src="https://img.shields.io/badge/Claude_Code-%2Fcareer-D97757?style=for-the-badge&logo=claude&logoColor=white" alt="Claude Code: /career">
 </p>
 
 <h3 align="center">Your own job search, on autopilot: every new data and AI job from 28 sources,<br>ranked by your skills, in two emails a day.</h3>
@@ -51,7 +51,7 @@ freelance. Jobs at your companies get a ⭐.
   Jobs you cannot legally take from Cairo are hidden (the board's own "who can apply" field, else Claude Haiku), and your
   applications are counted by company from your mailbox: applied, interviews, rejections, offers, and the ones that ghosted you.
 - 🌀 **Airflow**, port 8081: every run, every task's log, and *Trigger* to run now.
-- 🤖 **Claude**, `/job-radar` in Claude Code: reviews your matches, tailors your CV, helps you apply.
+- 🤖 **Claude**, `/career` in Claude Code: reviews your matches, tailors your CV, helps you apply.
 - 🗄️ **SQL**, port 5433 (database and user `jobradar`): query the `mart` views.
 
 <br clear="right">
@@ -59,7 +59,7 @@ freelance. Jobs at your companies get a ⭐.
 ## 🧭 How it works
 
 <p align="center">
-  <img width="100%" src="docs/how-it-works.svg" alt="How it works: 01 Collect, job boards and APIs, LinkedIn search via Apify, 119 career pages in Egypt and your Gmail alerts; 02 Rank and grade, your roles, places and skills, a CV match, and Claude's 0-10 score on Egypt's jobs; 03 Email, Egypt and outside Egypt, Top 5 first, each job's score, follow-up reminders, sent once; 04 Apply, drafts ready for Egypt jobs scoring 8+, /job-radar in Claude Code reviews, tailors your CV and applies with your yes. Your mailbox is read every hour for news on your applications.">
+  <img width="100%" src="docs/how-it-works.svg" alt="How it works: 01 Collect, job boards and APIs, LinkedIn search via Apify, 119 career pages in Egypt and your Gmail alerts; 02 Rank and grade, your roles, places and skills, a CV match, and Claude's 0-10 score on Egypt's jobs; 03 Email, Egypt and outside Egypt, Top 5 first, each job's score, follow-up reminders, sent once; 04 Apply, drafts ready for Egypt jobs scoring 8+, /career in Claude Code reviews, tailors your CV and applies with your yes. Your mailbox is read every hour for news on your applications.">
 </p>
 
 The machine in four diagrams (two ways to run, a mind map of the sources, the pipeline, the
@@ -95,7 +95,7 @@ request ladder) and where to change what: [docs/architecture.md](docs/architectu
 ## 🗓️ A day with job-radar
 
 <p align="center">
-  <img width="100%" src="docs/day.svg" alt="A day with job-radar, Cairo time: at 12pm Airflow collects, ranks and has Claude grade and draft Egypt's best jobs, then sends both emails, at about 12:30pm. Every hour it reads your mailbox, read-only, for news on your applications. /job-radar in Claude Code, at any time, is where you review, tailor and apply; nothing is sent without your yes.">
+  <img width="100%" src="docs/day.svg" alt="A day with job-radar, Cairo time: at 12pm Airflow collects, ranks and has Claude grade and draft Egypt's best jobs, then sends both emails, at about 12:30pm. Every hour it reads your mailbox, read-only, for news on your applications. /career in Claude Code, at any time, is where you review, tailor and apply; nothing is sent without your yes.">
 </p>
 
 | Airflow DAG | When | Does |
@@ -110,13 +110,13 @@ With the warehouse down, every step prints "the warehouse is unreachable, skippe
 
 Claude grades the jobs of every place in this schedule and drafts only for Egypt's (`ai_places: [Egypt]` in `settings.yaml`). With features.eligibility on, a job someone living in Cairo cannot legally take is never stored (every extract drops it before it reaches raw.job_posting) when its board's own "who can apply" field bars Egypt or its location ties it to the USA, Canada or Europe, else hidden, not deleted: the eligibility step (after match_skills) reads the board's own "who can apply" field where it has one (Daily Remote, Remotive, Jobicy, Remote.co, Himalayas, We Work Remotely, Relomote, Wellfound: a list without worldwide, EMEA, MENA, Africa, the Middle East, Egypt or Cairo's time zone bars it), else asks Claude Haiku once per described job outside ai_places (yes, no or unclear; only no hides; about $0.70 a month), and the tracker and the emails leave it out (switch on *Show hidden jobs* in the tracker to see it). Claude's own restriction hides a job the same way (also only with eligibility on), and a status you set shows it again.
 
-grade_claude has the free models (Groq, Gemini, OpenRouter) grade the jobs, Claude (Sonnet 5.5) only when none answers: the jobs with a description, in any place, closest to your CV first (embed's free `cv_similarity`), with no daily cap, 0-10 against your CV with one line why, learning from your last 30 clicks in the tracker: a grade costs about $0.015. match_skills reads the years of experience each posting asks for from its text (the most of several lower bounds: "4+ years ... 3+ years of PySpark" is 4) into core.job.years_required, and Claude gives it when the text names none in digits; the Jobs page shows it as Years, and the score's reason names a mismatch first ("asks 5+ yrs, CV shows about 2"). A job graded 8 or more in its first 12 hours since posted is pushed to your phone through [ntfy.sh](https://ntfy.sh) when `NTFY_TOPIC` is set. Claude grades only jobs that have a description. LinkedIn pages are never opened, so paste the description in `/job-radar` to get a grade. A grade made before your newest CV upload counts as ungraded and is overwritten on the next run. A job scored 3 or lower is hidden with features.auto_hide on, in the tracker (a sidebar toggle shows it) and in the emails; each email opens with its Top 5 (scores 7+), and the Egypt one with the applications to follow up (sent 7 or 14 days ago, no answer yet). Each job card in the email lists the skills it asks for that your best CV shows, and the ones it does not ("Not on it"); the tracker's Jobs page shows the missing ones as "Not on your CV". Each card also quotes the one line of your CVs the job is closest to ("Closest CV line", from embed), and CV match blends how close the job is to your closest whole CV (55%) with that closest line (45%), so one strong project counts even inside an unrelated CV. grade_claude turns its task red when it selected jobs and graded none (a wrong key, no credit or no network).
+grade_claude has the free models (Groq, Gemini, OpenRouter) grade the jobs, Claude (Sonnet 5.5) only when none answers: the jobs with a description, in any place, closest to your CV first (embed's free `cv_similarity`), with no daily cap, 0-10 against your CV with one line why, learning from your last 30 clicks in the tracker: a grade costs about $0.015. match_skills reads the years of experience each posting asks for from its text (the most of several lower bounds: "4+ years ... 3+ years of PySpark" is 4) into core.job.years_required, and Claude gives it when the text names none in digits; the Jobs page shows it as Years, and the score's reason names a mismatch first ("asks 5+ yrs, CV shows about 2"). A job graded 8 or more in its first 12 hours since posted is pushed to your phone through [ntfy.sh](https://ntfy.sh) when `NTFY_TOPIC` is set. Claude grades only jobs that have a description. LinkedIn pages are never opened, so paste the description in `/career` to get a grade. A grade made before your newest CV upload counts as ungraded and is overwritten on the next run. A job scored 3 or lower is hidden with features.auto_hide on, in the tracker (a sidebar toggle shows it) and in the emails; each email opens with its Top 5 (scores 7+), and the Egypt one with the applications to follow up (sent 7 or 14 days ago, no answer yet). Each job card in the email lists the skills it asks for that your best CV shows, and the ones it does not ("Not on it"); the tracker's Jobs page shows the missing ones as "Not on your CV". Each card also quotes the one line of your CVs the job is closest to ("Closest CV line", from embed), and CV match blends how close the job is to your closest whole CV (55%) with that closest line (45%), so one strong project counts even inside an unrelated CV. grade_claude turns its task red when it selected jobs and graded none (a wrong key, no credit or no network).
 
 tailor writes cv.md, cv.html, cover-letter.md, cover-letter.html, notes.md and two one-page A4 PDFs (`<name> <Company> <DE|BI|DA|AI>.pdf` and its `Cover Letter.pdf`, printed by headless Chromium) to `output/applications/<day>/<company>-<title>/` for up to 5 jobs a run scoring 8+ in ai_places, and marks them saved ('draft ready <day>'). The CV follows your rules: the summary's pattern (role, years, stack, background, track record), bullets that lead with the outcome and use only facts your CV backs, the fixed dates and links. Two checks run in code: a CV or cover letter that names a gap ("I have not", "no experience", "lack" ...) is thrown away and drafted again next run, and a CV PDF over one page or missing a link (pypdf `/Annots`) is left in its folder, not marked ready, and turns the task red. `tailor.tailor_job(conn, job_id)` drafts a job you name. The Ready to apply page shows each draft with one Apply link (the employer's or original board's page when the source gives it, else the careers page of a company you track when the link is only a board listing, else the job's link), the CV, letter and notes, and a Mark applied button that sets the job applied and takes it off the list. About $0.07 a draft.
 
 embed (features.embeddings) gives each job with a description, in any place, and each CV, a local nomic-embed-text vector (Ollama, $0, on the CPU) in core.job_vector and core.cv_vector. It sets core.job.cv_similarity (cosine to the closest CV); a CV is embedded again only when it changed. If Ollama isn't running, it skips and stays green.
 
-track_applications (hourly DAG job_radar_applications) reads the All Mail of every Gmail account in `MAILBOXES` (else `GMAIL_USER`) read-only over IMAP for application news (subjects with application or job-offer words, and every email from the people and domains in `APPLICATION_SENDERS`; a mailbox with nothing stored yet is read 400 days back, the others 3 days; each row keeps its `mailbox`): confirmations, views, interviews, rejections, offers. Rows go into core.application_email, one per message. Plain sender and subject patterns classify most emails; Claude gets only the leftovers (2,000 chars each), with rules for each kind and the mailbox's own address, so your own replies and forwards count as other. An email that names no company takes its listed sender's. An email moves its job's status in core.application up only, and only when it names that job (the same title at a company of the same name: "Boston Consulting Group (BCG)" is BCG X, "SourceQS (recruiter)" is SourceQS) or the company's only job seen before the email. Each run also matches again the stored emails that have no job yet. Switch: features.track_applications. Newsletters with no jobs are remembered in core.email_seen for 7 days, so the next run does not download them again.
+`collect_inbox` then `review_inbox` (daily run) store and read every email for what it needs from you (rules, then a model; due days to the Today page; `output/reviews/inbox-<day>.md`), and `job_radar/checks.py` prints a WARNING after a step whose result looks empty. track_applications (hourly DAG job_radar_applications) reads the All Mail of every Gmail account in `MAILBOXES` (else `GMAIL_USER`) read-only over IMAP for application news (subjects with application or job-offer words, and every email from the people and domains in `APPLICATION_SENDERS`; a mailbox with nothing stored yet is read 400 days back, the others 3 days; each row keeps its `mailbox`): confirmations, views, interviews, rejections, offers. Rows go into core.application_email, one per message. Plain sender and subject patterns classify most emails; Claude gets only the leftovers (2,000 chars each), with rules for each kind and the mailbox's own address, so your own replies and forwards count as other. An email that names no company takes its listed sender's. An email moves its job's status in core.application up only, and only when it names that job (the same title at a company of the same name: "Boston Consulting Group (BCG)" is BCG X, "SourceQS (recruiter)" is SourceQS) or the company's only job seen before the email. Each run also matches again the stored emails that have no job yet. Switch: features.track_applications. Newsletters with no jobs are remembered in core.email_seen for 7 days, so the next run does not download them again.
 
 - **Follow-up drafts:** when features.follow_up_drafts is on, an application with no answer exactly 7 or 14 days (Cairo calendar days, as in the Egypt email) after its first confirmation email gets a draft in `output/followups/<day>/`, in your voice from your CV; never sent. The tracker's Follow up list shows the same ones: exactly 7 or 14 Cairo days, as in the email.
 - **Outreach drafts:** when features.outreach_drafts is on, each startup role (a company in `output/startups/startups.csv`) that Claude scored 7+ gets a short cold email to its founder (else its head of data or engineering) in `output/outreach/`, in your voice from your CV; never sent. Only a company with a Founder or Hiring row and an email in `data/contacts.csv` gets one; `python -m job_radar.research founders` finds the rest from the company's own site and the press (never LinkedIn) and adds them there.
@@ -142,15 +142,17 @@ one of its parts stops, Docker restarts it.
 
 ## 🤖 Claude, when you call it
 
-Type `/job-radar` in Claude Code: it runs a collect, then reads your matches the way a recruiter
+Type `/career` in Claude Code: it runs a collect, then reads your matches the way a recruiter
 would, against your CV.
 
 | You type | Claude |
 |---|---|
-| `/job-radar` | starts a collect and reports each task, grades the best 15 new matches A to F with the gaps, tailors what you pick |
-| `/job-radar review` | the same, without a collect |
-| `/job-radar apply <job>` | writes a CV, a cover letter and interview notes for that job, then fills its application form once you say yes |
-| `/job-radar emails` | sends both emails now |
+| `/career` | starts a collect and reports each task, grades the best 15 new matches A to F with the gaps, tailors what you pick |
+| `/career review` | the same, without a collect |
+| `/career apply <job>` | writes a CV, a cover letter and interview notes for that job, then fills its application form once you say yes |
+| `/career emails` | sends both emails now |
+
+On a small model, skill `radar-haiku` runs the radar with one command per task: `.venv/Scripts/python -m job_radar.radar status | run | wait | review | tailor <id> | add <site> <file.json> | apply | inbox`. Each prints `RESULT: PASS|FAIL|STOP` and the one `NEXT` step, so Haiku 5.5 runs it without judgment calls (rules in [docs/run-policy.md](docs/run-policy.md)); `bash scripts/haiku_run.sh` does a hands-off check.
 
 For a salary question, `scripts/salaries.py <job_id>` reads the company's and the market's pay on
 Glassdoor, each figure in its own currency with EGP beside it (today's rate).
@@ -223,7 +225,7 @@ How each source is read, and the reasoning behind each choice: [docs/scraping-pl
 | 28,000+ career pages | the crawl of [job-board-aggregator](https://github.com/Feashliaa/job-board-aggregator) | the ~75 MB download only when the feed has changed |
 | Job pages (descriptions) | the schema.org JobPosting on each new job's page; LinkedIn and dailyremote.com pages are not fetched (dailyremote hides its description). A job whose own posting has no text takes the text of the same job from another posting seen in the last 5 days | 1 second apart per site, at most 300 a run |
 | LinkedIn search | the Apify Actor `curious_coder/linkedin-jobs-scraper`, logged out (`linkedin` in `settings.yaml`, `APIFY_TOKEN` in `.env`) | 50 jobs a run, at most one run every 20 hours (`every_hours`): about $3 a month (one run on 8 October 2026: 30 postings, $0.098) |
-| Your Gmail | read-only IMAP, inbox and spam of each inbox: every email; one from a job site (LinkedIn, Indeed, Wuzzuf, Wellfound, Bayt ...) gives all its job links, any other only links to a job page | one connection at a time, emails over 5 MB skipped: a few MB a run of Google's 2,500 MB a day; it sends 2 emails a day of 500 |
+| Your Gmail | read-only IMAP, inbox, spam and Gmail archive (not sent mail) of each inbox: every email; one from a job site (LinkedIn, Indeed, Wuzzuf, Wellfound, Bayt ...) gives all its job links, any other only links to a job page | one connection at a time, emails over 5 MB skipped: a few MB a run of Google's 2,500 MB a day; it sends 2 emails a day of 500 |
 
 ## ⚙️ Make it yours: `settings.yaml`
 
@@ -287,7 +289,9 @@ docker compose up -d --build  # Airflow, the warehouse and the tracker
 
 Then turn on LinkedIn and Wuzzuf job alerts for your roles, sent to those inboxes, upload your CV
 in the tracker, and keep Docker Desktop running. The first emails arrive at the next email time;
-*Trigger* in Airflow (or `/job-radar`) runs a collect now.
+*Trigger* in Airflow (or `/career`) runs a collect now.
+
+To add a hiring post you saw on social media, forward it (text or screenshot) to one of those inboxes with a subject that starts with `job:`; the next collect reads it into jobs.
 
 > After editing `.env`, run `docker compose up -d` so the containers pick it up.
 

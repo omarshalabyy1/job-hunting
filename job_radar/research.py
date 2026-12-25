@@ -55,7 +55,7 @@ def job_values(job_id: str) -> dict:
 
     with connect() as conn:
         row = conn.execute("SELECT company, title, location, description FROM core.job WHERE job_id = %s", (job_id,)).fetchone()
-        cv = conn.execute("SELECT text FROM core.cv ORDER BY uploaded_at DESC LIMIT 1").fetchone()
+        cv = conn.execute("SELECT text FROM core.cv ORDER BY uploaded_at DESC, label LIMIT 1").fetchone()
     if not row:
         raise SystemExit(f"research: no job {job_id} in the warehouse")
     return {"company": row[0], "title": row[1], "location": row[2], "description": (row[3] or "")[:6000],

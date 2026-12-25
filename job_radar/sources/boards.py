@@ -17,7 +17,7 @@ from bs4 import BeautifulSoup
 from urllib.parse import urlencode
 
 from ..config import BAYT_PLACES, SETTINGS, EXTRACT_SECONDS, HOURS_OLD, KEYWORDS, ONSITE_PLACES, PLACES, ROLES, place_of, role_of
-from .base import ERRORS, Held, duration, fetch, get, held, hold, row, since, time_left, waiting
+from .base import ERRORS, HELD_NOW, Held, duration, fetch, get, held, hold, row, since, time_left, waiting
 
 
 class Blocked(logging.Handler):
@@ -131,21 +131,30 @@ def jooble() -> list[dict]:
         print("jooble: no JOOBLE_API_KEY, skipped")
         return []
 
+    stopped: list[Exception] = []
+
     def search(args: tuple) -> list[dict]:
         keyword, (place, location, _) = args
-        if time_left(EXTRACT_SECONDS) < 15:  # Indeed and Bayt came first in the same step
+        if stopped or time_left(EXTRACT_SECONDS) < 15:  # Indeed and Bayt came first in the same step
             return []
         # "Remote" has no place of its own: its 30 jobs are the newest created, not the 7,000 most relevant
         payload = {"keywords": keyword, "location": location, **({"datecreatedfrom": since()} if place == "Remote" else {})}
-        r = fetch("POST", f"https://jooble.org/api/{key}", json=payload)
+        try:
+            r = fetch("POST", f"https://jooble.org/api/{key}", json=payload)
+        except Held as e:  # its 429: keep what the searches before it found, and stop asking (the hold covers the rest)
+            stopped.append(e)
+            return []
         return [row("jooble", place, j["title"], j.get("company"), j.get("location"), j["link"],
                     (j.get("updated") or "")[:10], j.get("snippet"), j)
                 for j in r.json().get("jobs", []) if (j.get("updated") or "")[:10] >= since() and role_of(j["title"])]
 
     with ThreadPoolExecutor(4) as pool:
         # Jooble has no remote filter, but its location "Remote" holds the remote jobs (most tied to the USA: the extract drops those)
-        return [r for rows in pool.map(search, [(k, p) for k in KEYWORDS for p in [*PLACES, ("Remote", "Remote", "")]])
-                for r in rows]
+        found = [r for rows in pool.map(search, [(k, p) for k in KEYWORDS for p in [*PLACES, ("Remote", "Remote", "")]])
+                 for r in rows]
+    if stopped:
+        held("jooble", stopped[0])
+    return found
 
 
 def linkedin() -> list[dict]:
@@ -189,19 +198,20 @@ def linkedin() -> list[dict]:
 def workable_jobs() -> list[dict]:
     """Workable's public job search, across every company on Workable (startups and small and mid
     companies above all): each keyword in each place (remote jobs only outside Egypt), posted in the
-    last day, 4 searches at a time. Workable allows few searches a day (after 3 runs of these 234
+    last day (the last week when HOURS_OLD is raised to catch up an outage), 4 searches at a time. Workable allows few searches a day (after 3 runs of these 234
     in a morning it answered 429 with a 21-hour Retry-After), and each search covers the whole last
     day: so one round a day, held for 20 hours after it (one of the daily collects runs it), and
     a 429 holds it for as long as Workable asks."""
     host = "jobs.workable.com"
     if left := waiting(host):
+        HELD_NOW.add("workable")
         print(f"workable: held for {duration(left)} more")
         return []
 
     def search(args: tuple) -> list[dict] | None:
         keyword, (place, location, _) = args
         try:
-            jobs = get(f"https://{host}/api/v1/jobs", query=keyword, location=location, day_range=1,
+            jobs = get(f"https://{host}/api/v1/jobs", query=keyword, location=location, day_range=1 if HOURS_OLD <= 24 else 7,
                        workplace=None if place in ONSITE_PLACES else "remote").json()["jobs"]
         except Held:
             return None  # its 429 or 403: this search and the ones after it wait for the hold

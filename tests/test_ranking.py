@@ -324,3 +324,15 @@ def test_not_for_egypt_on_real_postings(row):
     """Postings from the boards, labeled by hand barred or open to someone in Cairo (tests/fixtures/eligibility_sample.json):
     a rule that silently stops matching ("Egypt", "EMEA", "worldwide") fails here."""
     assert bool(eligibility.not_for_egypt(row["source"], row["location"], row["place"], row["payload"])) == row["barred"]
+
+
+@pytest.mark.parametrize("score, expected", [(10, "strong"), (8, "strong"), (7, "fair"), (5, "fair"), (4, "weak"), (0, "weak"), (None, None)])
+def test_band_edges(score, expected):
+    assert config.band(score) == expected
+
+
+def test_digest_line_shows_band():
+    card = digest.job_card(job(1, 9))
+    assert "Strong</span> · <b>Score 9/10</b>" in card and "background:#e1f1e8;color:#2f7d5b" in card
+    assert "Fair" in digest.job_card(job(2, 6)) and "Weak" in digest.job_card(job(3, 2))
+    assert "Strong" not in digest.job_card(job(4, None))

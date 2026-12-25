@@ -128,3 +128,17 @@ longer shows in the log: its absence does not mean no stall.
 
 The other two kills are not fixed by this: 2026-11-12 17:54 UTC (airflow-db `in recovery mode`, the API server
 answered the heartbeat with an error three times) and 2026-11-13 12:41 UTC (the warehouse reset of 12:37 above).
+
+## 2026-12-23: root cause found: Postgres as PID 1 and an orphaned health check
+
+`job-radar-airflow-db` reset twice (08:12:41 and 08:28:12 UTC, `server process exited with exit code 2`), and
+`extract_companies` lost its heartbeat. Its health check still had the 5 s timeout. With no init process Postgres is
+PID 1, so a `pg_isready` left behind when Docker gives up on a check becomes the postmaster's child. It exits 2 ("no
+response"), and the postmaster takes that for a crashed backend and resets every connection. That is why the victim PID
+never logged `connection received`, and it corrects "exit code 2 is a SIGQUIT" above.
+
+Proof: in a throwaway `postgres:17`, `docker exec <c> sh -c '(sleep 2; exit 2) >/dev/null 2>&1 &'` gave the same three
+log lines and a reset; started with `--init` it gave none.
+
+Fix: `init: true` on `warehouse` and `airflow-db` (an init process reaps the orphan), and `airflow-db`'s health check
+now runs every 30 s with a 30 s timeout.

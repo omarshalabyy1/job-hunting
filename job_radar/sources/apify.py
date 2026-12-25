@@ -31,7 +31,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit
 
 import requests
 
-from ..config import SETTINGS
+from ..config import SETTINGS, kept
 from . import social
 from .base import duration, hold, row, waiting
 from .market import text
@@ -203,8 +203,14 @@ def apify_jobs(seen: dict[str, set[str]] | None = None, store=None) -> list[dict
                 found, dropped = social.posts(posts["kind"], items, fresh_days=int(posts["fresh_days"]), now=social.utcnow(), seen=seen)
                 why = ", ".join(f"{reason} {count}" for reason, count in dropped.most_common())
                 print(f"apify {name}: {len(items)} items, {len(found)} posts kept" + (f" (dropped: {why})" if why else ""))
+                listed = len(found)
             else:
                 found = normalize(name, items, b.get("link_base", ""))
+                listed = len(found)
+                # a LinkedIn search matches its words anywhere in a posting, so most of what it returns (SAP, Salesforce,
+                # finance) is not your roles: dropped here, as the other boards' readers do, not stored to be dropped by transform
+                found = [r for r in found if kept(r["title"])]
+                print(f"apify {name}: {len(items)} items, {len(found)} yours ({listed - len(found)} not your roles dropped)")
             if store and found:
                 with STORE_LOCK:  # one database connection
                     store(name, found)
@@ -220,7 +226,7 @@ def apify_jobs(seen: dict[str, set[str]] | None = None, store=None) -> list[dict
             print(f"WARNING apify {name}: cost ${cost:.4f} is over its cap ${cap:.2f}")
         # a run that gives nothing, or items none of which has a title and a link, is a board that stopped working
         # (LinkedIn Egypt's search gave 0 items, Seek's 50 items gave 0 postings on 2026-10-29)
-        if not found:
+        if not listed:
             print(f"WARNING apify {name}: {len(items)} items, 0 postings: check its input or its fields")
         return found
     with ThreadPoolExecutor(max_workers=PARALLEL) as pool:  # the boards' runs wait on Apify, not on us: all at once

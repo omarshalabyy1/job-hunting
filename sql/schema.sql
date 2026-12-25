@@ -71,6 +71,9 @@ ALTER TABLE core.job ADD COLUMN IF NOT EXISTS eligibility_at timestamptz;
 -- the employer's or original board's own page for the job, when its source gives one (steps.apply_url); the
 -- tracker shows it, else the careers page of a company you track, else job_url
 ALTER TABLE core.job ADD COLUMN IF NOT EXISTS apply_url text;
+-- the address the posting asks you to apply to by email (apply_email.py reads the description at transform: the first
+-- one that is not a no-reply); empty when it names none. tailor drafts the email for such a job
+ALTER TABLE core.job ADD COLUMN IF NOT EXISTS apply_email text;
 -- the years of experience the posting asks for (its lowest bound, the most of several): steps.years_required reads the
 -- description at match_skills, else grade_claude's Claude; empty when neither found one
 ALTER TABLE core.job ADD COLUMN IF NOT EXISTS years_required smallint;
@@ -565,7 +568,7 @@ INSERT INTO core.geo_pattern (pattern, country, region) VALUES
     ('(المنامة|البحرين)', 'Bahrain', 'MENA'),
     ('(مسقط|سلطنة عمان|سلطنة عُمان)', 'Oman', 'MENA'),
     ('(عمّان|الأردن|الاردن)', 'Jordan', 'MENA');
--- A job first seen over 5 days ago (config.KEEP_DAYS) is archived (core.job_archive), then deleted by transform with its raw postings,
+-- A job first seen over 30 days ago (config.KEEP_DAYS) is archived (core.job_archive), then deleted by transform with its raw postings,
 -- unless you noted or applied to it; only its key stays here, with the day it was last deleted or posted (seen_on), so a
 -- job still posted later is not stored or emailed again; a key not seen for config.SEEN_DAYS is free again (job_key is
 -- the title and company: a new opening of the same title months later is a new job).
@@ -947,9 +950,9 @@ SELECT j.job_id, j.role_rank, j.role, j.title, j.company, j.place, j.location, j
        j.description IS NOT NULL AS described, j.date_posted, j.first_seen, j.emailed_at,
        coalesce(a.status, 'new') AS status, a.note, a.updated_at, v.cv_label, v.cv_coverage, j.posted_at,
        -- apply within 48 hours of the posting: 1 within 12 hours, 2 within 24, 3 over 1 day, 4 over 2 days,
-       -- 5 over 3 days; 6 deleted by tomorrow's transform (first seen 5 days ago, config.KEEP_DAYS, no status set, not
+       -- 5 over 3 days; 6 deleted by tomorrow's transform (first seen 30 days ago, config.KEEP_DAYS, no status set, not
        -- added by you, no deadline still open tomorrow: steps.transform's aged_where)
-       CASE WHEN a.job_id IS NULL AND j.first_seen < current_date - 4 AND j.source <> 'manual' AND NOT EXISTS (
+       CASE WHEN a.job_id IS NULL AND j.first_seen < current_date - 29 AND j.source <> 'manual' AND NOT EXISTS (
                 SELECT 1 FROM core.deadline d WHERE d.job_id = j.job_id AND NOT d.done AND d.due > current_date) THEN 6
             WHEN now() - j.posted_at <= interval '12 hours' THEN 1 WHEN now() - j.posted_at <= interval '24 hours' THEN 2
             WHEN now() - j.posted_at <= interval '48 hours' THEN 3 WHEN now() - j.posted_at <= interval '72 hours' THEN 4

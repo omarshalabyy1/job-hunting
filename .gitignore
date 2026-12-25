@@ -2,6 +2,7 @@
 .venv/
 __pycache__/
 cv.*
-data/
+data/*
+!data/references/
 output/
 !tracker/app_pages/cv.py
