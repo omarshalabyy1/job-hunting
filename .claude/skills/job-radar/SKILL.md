@@ -86,7 +86,7 @@ There are two ways to run it (docs/architecture.md draws them):
   is a link to that folder, so there is one copy. Any change to the repo that this file describes
   (containers, DAGs, steps, schedule, sources, tables, rules) updates this file in the same commit,
   and a session that finds them out of step fixes this file first. Public repo: no secrets here.
-- `output/`: in Docker it is a bind mount of the folder `JOB_RADAR_OUTPUT` in `.env` names when set (Omar sets `E:/job-radar/output`),
+- `output/`: in Docker it is a bind mount of the folder `JOB_RADAR_OUTPUT` in `.env` names when set (Omar sets `D:/30_Career/36_Job-Radar-Data/output`),
   else the repo's own `output/`, into the airflow and tracker containers, and the tracker reads it. Everything Claude Code writes there (drafts, CVs, reviews) goes to that same
   folder, by its full path. With `JOB_RADAR_OUTPUT` set in `.env`, the
   laptop's own runs (`python -m job_radar`, the scripts) use the same folder.
@@ -235,12 +235,12 @@ Grade each against his CV like a recruiter who wants him hired, and is honest:
   it from the paste like any other.
 
 Show a table sorted by grade (#, grade, title @ company, place, why, link), save it as
-`E:\job-radar\output\applications\<YYYY-MM-DD>\review.md`, then ask which ones to tailor (AskUserQuestion with
+`D:\30_Career\36_Job-Radar-Data\output\applications\<YYYY-MM-DD>\review.md`, then ask which ones to tailor (AskUserQuestion with
 the A and B jobs, multi-select).
 
 ## 4. Tailor what he picks
 
-One folder per job: `E:\job-radar\output\applications\<YYYY-MM-DD>\<company>-<title>\` (lowercase, dashes),
+One folder per job: `D:\30_Career\36_Job-Radar-Data\output\applications\<YYYY-MM-DD>\<company>-<title>\` (lowercase, dashes),
 holding:
 
 - `cv.md` - his CV rewritten for this job: reorder, reword and cut what is true, and use the job's
@@ -325,7 +325,7 @@ search is not yet verified past it), into
 `high_egp`, `median_egp`, today's rate): quote both. `--all` does every company, country and role in the radar's jobs, by
 hand only (never scheduled): it stops after 12 hours and a second run goes on where it stopped.
 The figure he asks for follows his rule in
-`E:\job-radar\output\applications\application-answers.md`.
+`D:\30_Career\36_Job-Radar-Data\output\applications\application-answers.md`.
 
 Applying sends his personal data in his name, so it never happens on its own: for one job, show
 what will be submitted (which CV, the letter, his answers to the form's questions, each in his

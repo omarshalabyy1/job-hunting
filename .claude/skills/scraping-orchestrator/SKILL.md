@@ -104,7 +104,7 @@ Omar says "scrape jobs from X", "get jobs now", "find jobs at <company>": do it 
 
 Then:
 
-1. Scrape into a list of `{title, job_url, company, location, date_posted, description, searched_for}` (`searched_for`: Egypt or Remote), saved as `E:\job-radar\output\scraped\<site>.json` (the container sees it as `output/scraped/`). Keep only jobs posted in the last 5 days (`KEEP_DAYS`); the age comes from the posting's own date.
+1. Scrape into a list of `{title, job_url, company, location, date_posted, description, searched_for}` (`searched_for`: Egypt or Remote), saved as `D:\30_Career\36_Job-Radar-Data\output\scraped\<site>.json` (the container sees it as `output/scraped/`). Keep only jobs posted in the last 5 days (`KEEP_DAYS`); the age comes from the posting's own date.
 2. Store and rank them: `docker exec -w /opt/job-radar job-radar-airflow-1 /opt/job-radar-venv/bin/python -m job_radar.manual_jobs <site> output/scraped/<site>.json`. It stores each posting once as source `manual:<site>`, then runs transform and match_skills.
 3. Report: found, kept, new, the paid MCP or Apify cost, and what blocked; write the site notes (step 1). A source that works becomes a reader in `job_radar/sources/` with a saved sample and a test, so the daily run takes it over.
 
